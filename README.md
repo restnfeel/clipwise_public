@@ -57,7 +57,7 @@ Google OAuth의 리디렉트 URI에는 `{NEXTAUTH_URL}/api/auth/callback/google`
 
 ### 3. 데이터베이스 만들기
 
-Supabase 대시보드의 **SQL Editor**에서 [`public/onboarding/sql/0001_clipwise_public_init.sql`](./public/onboarding/sql/0001_clipwise_public_init.sql) 내용을 붙여 넣고 한 번 실행합니다.
+Supabase 대시보드의 **SQL Editor**에서 [`supabase/migrations/0001_clipwise_public_init.sql`](./supabase/migrations/0001_clipwise_public_init.sql) 내용을 붙여 넣고 한 번 실행합니다.
 
 앱을 먼저 켰다면 `/setup` 화면에서 SQL을 복사할 수 있고, 테이블이 다 만들어졌는지도 확인할 수 있습니다.
 

@@ -57,7 +57,7 @@ MCP 클라이언트 ── OAuth 2.1 ──▶ app/api/mcp ──▶ lib/* (같�
 | `app/` | 페이지, API 라우트, `.well-known` 메타데이터 | [app/AGENTS.md](./app/AGENTS.md) |
 | `components/` | 화면 컴포넌트, 공통 UI | [components/AGENTS.md](./components/AGENTS.md) |
 | `lib/` | 도메인 로직, DB·외부 API 접근, 인증 헬퍼 | [lib/AGENTS.md](./lib/AGENTS.md) |
-| `supabase/migrations/` | 스키마 SQL (순서대로 적용) | 이 문서 7절 |
+| `supabase/migrations/` | 스키마 SQL (순서대로 적용). `/setup` 화면이 이 파일을 읽음 | 이 문서 7절 |
 | `types/` | 전역 타입 보강 (`next-auth` 등) | |
 | `public/` | 정적 파일. **웹에 그대로 공개됨** | 문서·비밀 파일 금지 |
 | `docs/` | 설치·운영·연동 안내 | |
@@ -143,4 +143,4 @@ MCP 클라이언트 ── OAuth 2.1 ──▶ app/api/mcp ──▶ lib/* (같�
 | [app/AGENTS.md](./app/AGENTS.md) | 페이지·API 라우트 규칙 |
 | [components/AGENTS.md](./components/AGENTS.md) | 컴포넌트 규칙 |
 | [lib/AGENTS.md](./lib/AGENTS.md) | 서버 로직·연동 규칙 |
-| `public/onboarding/` | 초기 구축용 인계 문서. 구축 완료 후 삭제 (`public/` 아래라 웹에 노출됨) |
+| `supabase/migrations/0001_clipwise_public_init.sql` | 빈 DB 초기 스키마. README와 `/setup`이 이 경로를 사용 |

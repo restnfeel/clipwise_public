@@ -1,20 +1,12 @@
-import { readFile } from "node:fs/promises";
-import path from "node:path";
 import Link from "next/link";
 import { SetupGuideLinks } from "@/components/setup/SetupGuideLinks";
 import { SetupSqlCopy } from "@/components/setup/SetupSqlCopy";
 import { listCompanyGuides } from "@/lib/setup/company-guides";
 import { getDatabaseSetupStatus } from "@/lib/setup/database-status";
-
-const SQL_PATH = path.join(process.cwd(), "public/onboarding/sql/0001_clipwise_public_init.sql");
+import { readSetupSql } from "@/lib/setup/init-sql";
 
 export default async function SetupPage() {
-  let sql = "";
-  try {
-    sql = await readFile(SQL_PATH, "utf8");
-  } catch {
-    sql = "초기화 SQL 파일을 찾을 수 없습니다. 저장소의 public/onboarding/sql/0001_clipwise_public_init.sql 파일을 확인하세요.";
-  }
+  const sql = await readSetupSql();
   const status = await getDatabaseSetupStatus().catch(() => ({ ready: false, missing: [], unavailable: true }));
   const guides = listCompanyGuides();
   return (
