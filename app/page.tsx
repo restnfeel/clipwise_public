@@ -109,7 +109,7 @@ export default async function Home() {
           <p className="text-xs font-bold tracking-[0.18em] text-[#9b6d39]">연결</p>
           <h2 className="mt-4 font-serif text-3xl tracking-[-0.04em] md:text-5xl">Tiro 기록을 가져옵니다.</h2>
           <p className="mt-4 max-w-2xl text-sm leading-7 text-[#71675d]">
-            {`${brand.brandName}는 Tiro 노트를 가져와 지식으로 정리하는 공간입니다.`}
+            {`${brand.brandName}에서 Tiro 노트를 가져와 지식으로 정리합니다.`}
           </p>
           <article className="mt-10 max-w-2xl rounded-[24px] border border-[#e2d6c9] bg-[#fffdfa] p-6 md:p-8">
             <div className="grid h-12 w-12 place-items-center rounded-2xl bg-[#fff0f3] text-[#e00b41]"><Mic2 className="h-6 w-6" /></div>

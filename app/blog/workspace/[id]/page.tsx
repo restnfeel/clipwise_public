@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!workspace) return { title: `워크스페이스를 찾을 수 없습니다 | ${brand.brandName}` };
   return {
     title: `${workspace.displayName} | 지식 아카이브`,
-    description: `${workspace.displayName}가 공개한 지식 기록 ${workspace.postCount.toLocaleString("ko-KR")}건`,
+    description: `${workspace.displayName}의 공개 지식 기록 ${workspace.postCount.toLocaleString("ko-KR")}건`,
   };
 }
 

@@ -18,7 +18,7 @@ export default function TermsPage() {
         <section>
           <h2 className="font-semibold text-[var(--cw-ink)]">2. 서비스</h2>
           <p>
-            {`${legal.brandName}는 로그인한 사람이 자기 지식 공간에서 원본을 모으고, 지식 카드로 정리하고, 공개로 표시한 글을 보여 주는 사이트입니다. AI 에이전트 연결은 로그인한 사람이 키를 발급한 경우에만 됩니다.`}
+            {`${legal.brandName}에서는 로그인한 사람이 자기 지식 공간에서 원본을 모으고, 지식 카드로 정리하고, 공개로 표시한 글을 보여 줄 수 있습니다. AI 에이전트 연결은 로그인한 사람이 키를 발급한 경우에만 됩니다.`}
           </p>
         </section>
         <section>
