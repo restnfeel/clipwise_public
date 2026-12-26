@@ -26,13 +26,25 @@ export type PublishedPost = ArchivePostSummary & {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** 다른 서비스와 데이터베이스를 함께 써도, 회사 지식에서 나온 글만 공개한다. */
+async function companyOnly<T extends { source_knowledge_item_id?: unknown }>(rows: T[]): Promise<T[]> {
+  const ids = Array.from(new Set(rows.map((row) => row.source_knowledge_item_id).filter((id): id is string => typeof id === "string")));
+  const allowed = new Set<string>();
+  for (let start = 0; start < ids.length; start += 100) {
+    const { data, error } = await supabaseAdmin.from("cw_knowledge_items").select("id").eq("knowledge_scope", "company").in("id", ids.slice(start, start + 100));
+    if (error) { console.error("[workspace-archive] 공개 범위 확인 실패", error.code); return []; }
+    for (const item of data || []) allowed.add(item.id as string);
+  }
+  return rows.filter((row) => allowed.has(row.source_knowledge_item_id as string));
+}
+
 async function publishedStats(workspaceId?: string) {
-  let query = supabaseAdmin.from(BLOG_POSTS_TABLE).select("workspace_id,published_at").eq("status", "published").not("workspace_id", "is", null);
+  let query = supabaseAdmin.from(BLOG_POSTS_TABLE).select("workspace_id,published_at,source_knowledge_item_id").eq("status", "published").not("workspace_id", "is", null);
   if (workspaceId) query = query.eq("workspace_id", workspaceId);
   const { data, error } = await query;
   if (error) { console.error("[workspace-archive] 공개 글 집계 실패", error.code); return new Map<string, { count: number; last: string | null }>(); }
   const stats = new Map<string, { count: number; last: string | null }>();
-  for (const row of data || []) {
+  for (const row of await companyOnly(data || [])) {
     const id = row.workspace_id as string;
     const current = stats.get(id) || { count: 0, last: null };
     const publishedAt = (row.published_at as string | null) || null;
@@ -75,20 +87,20 @@ export async function getArchiveWorkspace(id: string) {
 
 export async function listWorkspacePosts(workspaceId: string): Promise<ArchivePostSummary[]> {
   const { data, error } = await supabaseAdmin.from(BLOG_POSTS_TABLE)
-    .select("id, title, slug, slugid, excerpt, category, published_at")
+    .select("id, title, slug, slugid, excerpt, category, published_at, source_knowledge_item_id")
     .eq("status", "published").eq("workspace_id", workspaceId)
-    .order("published_at", { ascending: false, nullsFirst: false }).limit(50);
+    .order("published_at", { ascending: false, nullsFirst: false }).limit(500);
   if (error) { console.error("[workspace-archive] 글 목록 실패", error.code); return []; }
-  return (data || []) as ArchivePostSummary[];
+  return (await companyOnly(data || [])).slice(0, 50).map(({ source_knowledge_item_id: _source, ...post }) => post) as ArchivePostSummary[];
 }
 
 export async function getPublishedPost(slugid: string): Promise<PublishedPost | null> {
   const value = decodeURIComponent(slugid);
   if (!value || value.length > 200) return null;
   const { data, error } = await supabaseAdmin.from(BLOG_POSTS_TABLE)
-    .select("id,title,slug,slugid,content,excerpt,category,published_at,created_at,updated_at,workspace_id")
+    .select("id,title,slug,slugid,content,excerpt,category,published_at,created_at,updated_at,workspace_id,source_knowledge_item_id")
     .eq("status", "published").eq("slugid", value).maybeSingle();
-  if (error || !data) return null;
+  if (error || !data || !(await companyOnly([data])).length) return null;
   return { ...(data as Omit<PublishedPost, "workspace" | "videos">), published_at: String(data.published_at || data.created_at), workspace: await archiveWorkspaceLabel(data.workspace_id as string | null), videos: [] };
 }
 
