@@ -1,5 +1,6 @@
 "use client";
 
+import { BrandMark } from "@/components/cw/BrandMark";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
@@ -108,7 +109,7 @@ export default function Dashboard() {
     <main className="min-h-screen bg-[var(--cw-paper)] text-[var(--cw-ink)]">
       <header className="sticky top-0 z-40 border-b border-[var(--cw-border)] bg-[var(--cw-paper)]/95 backdrop-blur">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-5 md:px-8">
-          <Link href="/dashboard" className="flex items-center gap-3 text-sm font-semibold tracking-[0.14em]"><span className="grid h-8 w-8 place-items-center rounded-full bg-[var(--cw-accent)] text-white"><Sparkles className="h-4 w-4" /></span>{branding.brandName}</Link>
+          <Link href="/dashboard" className="flex items-center gap-3 text-sm font-semibold tracking-[0.14em]"><BrandMark><span className="grid h-8 w-8 place-items-center rounded-full bg-[var(--cw-accent)] text-white"><Sparkles className="h-4 w-4" /></span></BrandMark>{branding.brandName}</Link>
           <div className="flex items-center gap-3"><CwThemeToggle /><CwMobileNav /></div>
         </div>
       </header>

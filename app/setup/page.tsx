@@ -4,13 +4,13 @@ import { SetupSqlCopy } from "@/components/setup/SetupSqlCopy";
 import { listCompanyGuides } from "@/lib/setup/company-guides";
 import { getDatabaseSetupStatus } from "@/lib/setup/database-status";
 import { readSetupSql } from "@/lib/setup/init-sql";
-import { readSiteBrand } from "@/lib/branding/site-brand";
+import { getSiteBrand } from "@/lib/branding/site-settings";
 
 export default async function SetupPage() {
   const sql = await readSetupSql();
   const status = await getDatabaseSetupStatus().catch(() => ({ ready: false, missing: [], unavailable: true }));
   const guides = listCompanyGuides();
-  const brand = readSiteBrand();
+  const brand = await getSiteBrand();
   return (
     <main className="min-h-screen bg-[var(--cw-paper)] px-5 py-10 text-[var(--cw-ink)] md:px-10 md:py-16">
       <div className="mx-auto max-w-5xl">

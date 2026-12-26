@@ -9,12 +9,12 @@ import { applyMcpCors, mcpCorsPreflight, mcpResourceForRequest, mcpWwwAuthentica
 import { bearerToken } from "@/lib/mcp/mcp-oauth";
 import { verifyMcpAccessToken } from "@/lib/mcp/mcp-oauth-store";
 import { workspaceIdsForUser } from "@/lib/connector/workspace-scope";
-import { readSiteBrand } from "@/lib/branding/site-brand";
+import { loadSiteBrand } from "@/lib/branding/site-settings";
 
 export const maxDuration = 60;
 function result(value: unknown, isError = false) { return { isError, content: [{ type: "text" as const, text: JSON.stringify(value) }] }; }
-function createServer(principal: { userId: string; workspaceIds: string[]; scopes: string[] }) {
-  const server = new McpServer({ name: readSiteBrand().brandName, version: "1.0.0" });
+async function createServer(principal: { userId: string; workspaceIds: string[]; scopes: string[] }) {
+  const server = new McpServer({ name: (await loadSiteBrand()).brandName, version: "1.0.0" });
   const workspaceIds = principal.workspaceIds;
   server.registerTool("tiro_context", { title: "Tiro 노트 조회", description: "본인 workspace의 Tiro 노트를 조회합니다.", inputSchema: { limit: z.number().int().min(1).max(50).optional() } }, async ({ limit }) => result({ resource: "tiro", notes: await listStoredTiroNotes({ limit: limit || 10, workspaceIds }) }));
   server.registerTool("tiro_search", { title: "Tiro 노트 검색", description: "본인 workspace의 Tiro 노트를 검색합니다.", inputSchema: { query: z.string().min(1).max(2000), limit: z.number().int().min(1).max(50).optional() } }, async ({ query, limit }) => result({ resource: "tiro", query, notes: await searchStoredTiroNotes(query, { limit: limit || 10, workspaceIds }) }));
@@ -45,7 +45,7 @@ async function handle(request: NextRequest) {
   const workspaceIds = await workspaceIdsForUser(principal.userId);
   if (!workspaceIds.length || !principal.scopes.includes("mcp:read")) return applyMcpCors(Response.json({ error: "unauthorized" }, { status: 401 }));
   const transport = new WebStandardStreamableHTTPServerTransport({ enableJsonResponse: true });
-  await createServer({ ...principal, workspaceIds }).connect(transport);
+  await (await createServer({ ...principal, workspaceIds })).connect(transport);
   return applyMcpCors(await transport.handleRequest(request));
 }
 export const GET = handle;

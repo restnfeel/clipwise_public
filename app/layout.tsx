@@ -2,34 +2,34 @@ import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import "./globals.css";
 import { Providers } from "@/components/Providers";
-import { readSiteBrand } from "@/lib/branding/site-brand";
+import { getSiteBrand } from "@/lib/branding/site-settings";
 
 const googleAnalyticsId = process.env.NEXT_PUBLIC_GOOGLE_ANALYTICS_ID?.trim();
-const siteBrand = readSiteBrand();
-
-export const metadata: Metadata = {
-  title: siteBrand.seoTitle,
-  description: siteBrand.seoDescription,
-  icons: {
-    icon: "/favicon.ico",
-    shortcut: "/favicon.ico",
-    apple: "/favicon.ico",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const siteBrand = await getSiteBrand();
+  const icon = siteBrand.logoUrl || "/favicon.ico";
+  return {
+    title: siteBrand.seoTitle,
+    description: siteBrand.seoDescription,
+    icons: { icon, shortcut: icon, apple: icon },
+  };
+}
 
 export const viewport: Viewport = {
   themeColor: "#ffffff",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const siteBrand = await getSiteBrand();
   return (
-    <html lang="ko">
+    // 모바일 브라우저(iOS Chrome 등)가 <html>에 속성을 끼워 넣어도 경고하지 않는다.
+    <html lang="ko" suppressHydrationWarning>
       <body className="font-sans bg-white text-[#222222]">
-        <Providers>{children}</Providers>
+        <Providers brand={siteBrand}>{children}</Providers>
         {googleAnalyticsId ? (
           <>
             <Script

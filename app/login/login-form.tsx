@@ -1,5 +1,6 @@
 "use client";
 
+import { BrandMark } from "@/components/cw/BrandMark";
 import { Suspense, useEffect } from "react";
 import { signIn, useSession } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -8,7 +9,7 @@ import { ArrowLeft, LogIn, Sparkles } from "lucide-react";
 import { GOOGLE_LOGIN_ENABLED } from "@/lib/auth-features";
 import { useCwBranding } from "@/components/cw/CwBrandingProvider";
 
-function LoginContent({ kakaoEnabled }: { kakaoEnabled: boolean }) {
+function LoginContent({ kakaoEnabled, devLoginEnabled }: { kakaoEnabled: boolean; devLoginEnabled: boolean }) {
   const { status } = useSession();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -20,7 +21,7 @@ function LoginContent({ kakaoEnabled }: { kakaoEnabled: boolean }) {
     <main className="min-h-screen bg-[var(--cw-paper)] px-5 py-8 text-[var(--cw-ink)] md:px-10">
       <div className="mx-auto flex max-w-6xl items-center justify-between">
         <Link href="/" className="inline-flex items-center gap-2 text-base font-bold">
-          <span className="grid h-8 w-8 place-items-center rounded-full bg-[var(--cw-accent)] text-white"><Sparkles className="h-4 w-4" /></span>
+          <BrandMark><span className="grid h-8 w-8 place-items-center rounded-full bg-[var(--cw-accent)] text-white"><Sparkles className="h-4 w-4" /></span></BrandMark>
           {branding.brandName}
         </Link>
         <Link href="/" className="inline-flex items-center gap-2 text-sm text-[var(--cw-muted)] hover:text-[var(--cw-accent)]"><ArrowLeft className="h-4 w-4" /> 홈으로</Link>
@@ -36,6 +37,9 @@ function LoginContent({ kakaoEnabled }: { kakaoEnabled: boolean }) {
           <h2 className="mt-4 font-serif text-3xl">로그인하고 시작하기</h2>
           <p className="mt-3 text-sm leading-6 text-[var(--cw-body)]">로그인 후 대시보드, Tiro 노트, 지식함, MCP 연결 화면을 사용할 수 있습니다.</p>
           <div className="mt-8 space-y-3">
+            {devLoginEnabled ? (
+              <button type="button" onClick={() => signIn("dev", { callbackUrl })} disabled={status === "loading"} className="flex min-h-12 w-full items-center justify-center gap-3 rounded-lg bg-[var(--cw-accent)] px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"><LogIn className="h-5 w-5" />테스트 계정으로 로그인</button>
+            ) : null}
             {kakaoEnabled ? (
               <button type="button" onClick={() => signIn("kakao", { callbackUrl })} disabled={status === "loading"} className="flex min-h-12 w-full items-center justify-center gap-3 rounded-lg bg-[#FEE500] px-5 py-3 text-sm font-semibold text-[#191919] transition hover:bg-[#FADA0A] disabled:opacity-50"><LogIn className="h-5 w-5" />{status === "loading" ? "처리 중..." : "카카오로 로그인"}</button>
             ) : null}
@@ -62,10 +66,10 @@ function GoogleIcon() {
   );
 }
 
-export function LoginForm({ kakaoEnabled }: { kakaoEnabled: boolean }) {
+export function LoginForm({ kakaoEnabled, devLoginEnabled }: { kakaoEnabled: boolean; devLoginEnabled: boolean }) {
   return (
     <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[var(--cw-paper)]"><div className="h-7 w-7 animate-spin rounded-full border-2 border-[var(--cw-border)] border-t-[var(--cw-accent)]" /></div>}>
-      <LoginContent kakaoEnabled={kakaoEnabled} />
+      <LoginContent kakaoEnabled={kakaoEnabled} devLoginEnabled={devLoginEnabled} />
     </Suspense>
   );
 }

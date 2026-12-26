@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BrandMark } from "@/components/cw/BrandMark";
 import { MoonStar } from "lucide-react";
 import { CwMobileNav } from "@/components/cw/CwMobileNav";
 import { CwThemeToggle } from "@/components/cw/CwThemeToggle";
@@ -6,16 +7,16 @@ import { Footer } from "@/components/Footer";
 import { KnowledgeHubSection } from "@/components/knowledge/KnowledgeHubSection";
 import { requireAuth } from "@/lib/auth/route-guard";
 import { CwPageHero } from "@/components/cw/CwPageHero";
-import { readSiteBrand } from "@/lib/branding/site-brand";
+import { getSiteBrand } from "@/lib/branding/site-settings";
 
 export default async function KnowledgeManagementPage() {
   await requireAuth();
-  const brand = readSiteBrand();
+  const brand = await getSiteBrand();
   return (
     <main className="min-h-screen bg-[var(--cw-paper)] text-[var(--cw-ink)]">
       <header className="mx-auto flex max-w-7xl items-center justify-between px-5 py-6 md:px-8">
         <Link href="/dashboard" className="flex items-center gap-2 text-sm font-semibold tracking-wide">
-          <MoonStar className="h-5 w-5 text-[var(--cw-accent)]" /> {brand.brandName}
+          <BrandMark><MoonStar className="h-5 w-5 text-[var(--cw-accent)]" /></BrandMark> {brand.brandName}
         </Link>
         <div className="flex items-center gap-4">
           <CwThemeToggle />

@@ -8,9 +8,8 @@ import { CwMobileNav } from "@/components/cw/CwMobileNav";
 import { CwThemeToggle } from "@/components/cw/CwThemeToggle";
 import { renderSafeMarkdown } from "@/lib/blog/safe-markdown";
 import { getPublishedPost } from "@/lib/blog/workspace-archive";
-import { readSiteBrand } from "@/lib/branding/site-brand";
+import { getSiteBrand } from "@/lib/branding/site-settings";
 
-const brand = readSiteBrand();
 
 interface BlogPostVideo {
   id: string;
@@ -25,6 +24,7 @@ export async function generateMetadata({
 }: {
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
+  const brand = await getSiteBrand();
   const { slug } = await params;
   const post = await getPublishedPost(slug);
 
@@ -45,6 +45,7 @@ export default async function BlogPostPage({
 }: {
   params: Promise<{ slug: string }>;
 }) {
+  const brand = await getSiteBrand();
   const { slug } = await params;
   const post = await getPublishedPost(slug);
 

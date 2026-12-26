@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { BrandMark } from "@/components/cw/BrandMark";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FileText, MoonStar } from "lucide-react";
@@ -7,15 +8,15 @@ import { CwMobileNav } from "@/components/cw/CwMobileNav";
 import { CwThemeToggle } from "@/components/cw/CwThemeToggle";
 import { Footer } from "@/components/Footer";
 import { getArchiveWorkspace, listWorkspacePosts } from "@/lib/blog/workspace-archive";
-import { readSiteBrand } from "@/lib/branding/site-brand";
+import { getSiteBrand } from "@/lib/branding/site-settings";
 
-const brand = readSiteBrand();
 
 export const dynamic = "force-dynamic";
 
 type Props = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const brand = await getSiteBrand();
   const workspace = await getArchiveWorkspace((await params).id);
   if (!workspace) return { title: `워크스페이스를 찾을 수 없습니다 | ${brand.brandName}` };
   return {
@@ -25,6 +26,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function WorkspaceArchivePage({ params }: Props) {
+  const brand = await getSiteBrand();
   const { id } = await params;
   const workspace = await getArchiveWorkspace(id);
   if (!workspace) notFound();
@@ -33,7 +35,7 @@ export default async function WorkspaceArchivePage({ params }: Props) {
   return (
     <main className="min-h-screen bg-[var(--cw-paper)] text-[var(--cw-ink)]">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-6 md:px-8">
-        <Link href="/" className="flex items-center gap-2 text-sm font-semibold tracking-wide"><MoonStar className="h-5 w-5 text-[var(--cw-accent)]" /> {brand.brandName}</Link>
+        <Link href="/" className="flex items-center gap-2 text-sm font-semibold tracking-wide"><BrandMark><MoonStar className="h-5 w-5 text-[var(--cw-accent)]" /></BrandMark> {brand.brandName}</Link>
         <div className="flex items-center gap-3"><CwThemeToggle /><CwMobileNav /></div>
       </header>
       <section className="mx-auto max-w-5xl px-5 pb-24 pt-6 md:px-8 md:pt-10">

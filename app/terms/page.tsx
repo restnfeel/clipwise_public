@@ -1,8 +1,9 @@
 import Link from "next/link";
+import { getSiteBrand } from "@/lib/branding/site-settings";
 import { readSiteLegal } from "@/lib/legal/site-legal";
 
-export default function TermsPage() {
-  const legal = readSiteLegal();
+export default async function TermsPage() {
+  const legal = readSiteLegal({ ...process.env, NEXT_PUBLIC_BRAND_NAME: (await getSiteBrand()).brandName });
   return (
     <main className="mx-auto min-h-screen max-w-3xl bg-[var(--cw-paper)] px-6 py-16 text-[var(--cw-ink)]">
       <p className="text-sm">

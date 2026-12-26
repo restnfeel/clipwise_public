@@ -4,15 +4,16 @@ import { ArrowRight, Check, FileText, MessageCircle, Mic2, Search, Sparkles } fr
 import { Footer } from "@/components/Footer";
 import { LandingHeader } from "@/components/landing/LandingHeader";
 import { redirect } from "next/navigation";
-import { readSiteBrand } from "@/lib/branding/site-brand";
+import { getSiteBrand } from "@/lib/branding/site-settings";
 import { getDatabaseSetupStatus } from "@/lib/setup/database-status";
 
 export const dynamic = "force-dynamic";
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") || "http://localhost:3000";
-const brand = readSiteBrand();
 
-export const metadata: Metadata = {
+export async function generateMetadata(): Promise<Metadata> {
+  const brand = await getSiteBrand();
+  return {
   title: `${brand.brandName} | 기록을 지식으로 정리합니다`,
   description: brand.seoDescription,
   alternates: { canonical: `${APP_URL}/` },
@@ -24,6 +25,7 @@ export const metadata: Metadata = {
     type: "website",
   },
 };
+}
 
 const homeFaq = [
   { question: "무엇을 가져오나요?", answer: "Tiro에 연결하면 음성 기록 노트를 이 사이트로 가져올 수 있습니다." },
@@ -32,15 +34,6 @@ const homeFaq = [
   { question: "AI 에이전트는 무엇을 하나요?", answer: "연결한 에이전트는 내 노트와 지식을 찾을 수 있습니다. 저장이나 동기화는 승인한 뒤에만 진행됩니다." },
 ];
 
-const softwareJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "SoftwareApplication",
-  name: brand.brandName,
-  applicationCategory: "BusinessApplication",
-  operatingSystem: "Web",
-  url: `${APP_URL}/`,
-  description: brand.seoDescription,
-};
 
 const faqJsonLd = {
   "@context": "https://schema.org",
@@ -65,6 +58,16 @@ const benefits = [
 ];
 
 export default async function Home() {
+  const brand = await getSiteBrand();
+  const softwareJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    name: brand.brandName,
+    applicationCategory: "BusinessApplication",
+    operatingSystem: "Web",
+    url: `${APP_URL}/`,
+    description: brand.seoDescription,
+  };
   const database = await getDatabaseSetupStatus().catch(() => ({ ready: true, missing: [], unavailable: true }));
   if (database.missing.length > 0) redirect("/setup?reason=missing-tables");
   return (
