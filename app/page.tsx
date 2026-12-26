@@ -76,7 +76,7 @@ export default async function Home() {
       <section className="relative mx-auto grid max-w-7xl gap-14 px-5 pb-24 pt-16 md:px-10 md:pb-32 md:pt-24 lg:grid-cols-[1.03fr_.97fr] lg:items-center">
         <div className="relative z-10">
           <p className="text-xs font-bold tracking-[0.2em] text-[#f25f5c]">{brand.brandName}</p>
-          <h1 className="mt-6 max-w-3xl font-serif text-[3.4rem] leading-[1.08] tracking-[-0.06em] md:text-[5.7rem]">
+          <h1 className="mt-6 max-w-3xl break-keep font-serif text-[3.4rem] leading-[1.08] tracking-[-0.06em] md:text-[5.7rem]">
             가져온 기록을
             <br />
             <span className="text-[#f25f5c]">다시 찾는 지식</span>으로 정리합니다.
