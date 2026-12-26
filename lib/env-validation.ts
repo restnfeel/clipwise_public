@@ -23,6 +23,9 @@ const CRITICAL_ENV_KEYS = [
 /** 없으면 경고만 (기능 일부 제한) */
 const RECOMMENDED_ENV_KEYS = [
   "NEXT_PUBLIC_APP_URL",
+  "NEXT_PUBLIC_OPERATOR_NAME",
+  "NEXT_PUBLIC_OPERATOR_CONTACT",
+  "NEXT_PUBLIC_POLICY_EFFECTIVE_DATE",
 ] as const;
 
 function isSet(name: string): boolean {
