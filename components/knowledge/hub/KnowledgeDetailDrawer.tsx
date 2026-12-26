@@ -5,6 +5,7 @@ import { Check, ExternalLink, Globe, Loader2, ShieldAlert, Sparkles, Trash2, Und
 import { CwDetailDrawer } from "@/components/cw/CwDetailDrawer";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { notice } from "@/lib/notice";
+import { HOME_SECTIONS } from "@/lib/home/content";
 import { AI_CATEGORY_LIMIT, type AiSignals } from "@/lib/knowledge/hub/types";
 import { categoryHex } from "@/components/knowledge/hub/category-colors";
 import { errorMessage, hubFetch, STATUS_LABELS, type KnowledgeCategory, type KnowledgeItem } from "@/components/knowledge/hub/hub-client";
@@ -57,11 +58,18 @@ export function KnowledgeDetailDrawer({ itemId, initial, categories, canReview, 
   const [linksKey, setLinksKey] = useState(0);
   const [archiving, setArchiving] = useState(false);
   const [confirmArchive, setConfirmArchive] = useState(false);
+  const [pendingHomeSection, setPendingHomeSection] = useState<string | null>(null);
+  const [siteRole, setSiteRole] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;
     hubFetch<{ item: KnowledgeItem }>(`/api/knowledge/${itemId}`, undefined, "지식을 찾을 수 없습니다.")
       .then((body) => { if (alive) setItem(body.item); })
       .catch((error) => { if (alive) { notice.error(errorMessage(error, "지식을 찾을 수 없습니다.")); onClose(); } });
+    void fetch("/api/members/me", { cache: "no-store" }).then(async (response) => {
+      if (!alive || !response.ok) return;
+      const body = await response.json() as { siteRole?: string };
+      setSiteRole(body.siteRole || null);
+    });
     return () => { alive = false; };
   }, [itemId, onClose]);
 
@@ -104,6 +112,15 @@ export function KnowledgeDetailDrawer({ itemId, initial, categories, canReview, 
     } catch (error) { notice.error(errorMessage(error, fallback)); }
     finally { setArchiving(false); }
   };
+  const setHomeSection = async (homeSection: string | null) => {
+    setSaving(true);
+    try {
+      await hubFetch(`/api/knowledge/${item.id}/archive`, { method: "PATCH", body: { homeSection, confirmed: homeSection ? true : undefined } }, "홈 칸을 저장하지 못했습니다.");
+      const next = { ...item, home_section: homeSection };
+      setItem(next); onChanged(next); notice.success(homeSection ? "홈 화면에 올렸습니다." : "홈 화면에서 뺐습니다.");
+    } catch (error) { notice.error(errorMessage(error, "홈 칸을 저장하지 못했습니다.")); }
+    finally { setSaving(false); setPendingHomeSection(null); }
+  };
   const archived = item.archive?.status === "published";
   const review = async (next: string) => { const updated = await onReview(item, next); if (updated) setItem(updated); };
 
@@ -128,6 +145,18 @@ export function KnowledgeDetailDrawer({ itemId, initial, categories, canReview, 
     </>}
   >
     {archived && item.archive && <a href={`/blog/${item.archive.slugid}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 border border-[var(--cw-accent)] px-4 py-3 text-sm font-semibold text-[var(--cw-accent)] hover:bg-[var(--cw-panel)]"><Globe className="h-4 w-4" /> 지식 아카이브 공개 중<ExternalLink className="ml-auto h-4 w-4" /></a>}
+    {archived && item.knowledge_scope === "company" && (siteRole === "representative" || siteRole === "admin") && <label className="block border border-[var(--cw-border)] bg-[var(--cw-panel)] p-4">
+      <span className={sectionTitle}>홈 화면에 보일 칸</span>
+      <p className="mt-2 text-xs text-[var(--cw-muted)]">올리기 전에 사람 이름, 내부 결정, 할 일이 없는지 확인합니다.</p>
+      <select value={item.home_section || ""} disabled={saving} onChange={(e) => {
+        const next = e.target.value || null;
+        if (next) setPendingHomeSection(next);
+        else void setHomeSection(null);
+      }} className="mt-2 w-full border border-[var(--cw-border)] bg-[var(--cw-paper)] px-2 py-2 text-sm text-[var(--cw-ink)]">
+        <option value="">홈에는 보이지 않음</option>
+        {HOME_SECTIONS.map((section) => <option key={section.key} value={section.key}>{section.label}</option>)}
+      </select>
+    </label>}
     <section className="grid gap-4 border border-[var(--cw-border)] bg-[var(--cw-panel)] p-4 md:grid-cols-[minmax(0,16rem)_1fr]">
       <div>
         <p className={sectionTitle}>분류</p>
@@ -157,6 +186,7 @@ export function KnowledgeDetailDrawer({ itemId, initial, categories, canReview, 
     {item.decisions?.length > 0 && <section><p className={sectionTitle}>결정</p><ul className="mt-2 list-disc space-y-1 pl-5">{item.decisions.map((value) => <li key={value}>{value}</li>)}</ul></section>}
     {item.action_items?.length > 0 && <section><p className={sectionTitle}>할 일</p><ul className="mt-2 space-y-1">{item.action_items.map((value) => <li key={value.task}>□ {value.task}{value.owner ? ` · ${value.owner}` : ""}</li>)}</ul></section>}
     <ConfirmDialog isOpen={confirmArchive} title="지식 아카이브에 공개" message={`"${item.title}" 지식을 로그인 없이 누구나 볼 수 있는 지식 아카이브에 공개합니다. 요약·결정·할 일이 실리고, 회의 원문은 싣지 않습니다. 공유를 취소하면 아카이브에서도 내려갑니다.`} confirmText="공개" cancelText="취소" onConfirm={() => void setArchive(true)} onCancel={() => setConfirmArchive(false)} />
+    <ConfirmDialog isOpen={Boolean(pendingHomeSection)} title="홍보 홈에 올릴까요?" message="사람 이름, 내부 결정, 할 일처럼 밖에 내보내면 안 될 내용이 없는지 확인했습니다." confirmText="올리기" cancelText="취소" onConfirm={() => { if (pendingHomeSection) void setHomeSection(pendingHomeSection); }} onCancel={() => setPendingHomeSection(null)} />
     <section><p className={sectionTitle}>원문</p><p className="mt-2 whitespace-pre-wrap break-words border-l-2 border-[var(--cw-border)] pl-4">{item.body || "원문이 없습니다."}</p></section>
   </CwDetailDrawer>;
 }

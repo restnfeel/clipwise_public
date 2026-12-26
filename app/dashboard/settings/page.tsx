@@ -2,6 +2,7 @@ import Link from "next/link";
 import { BrandMark } from "@/components/cw/BrandMark";
 import { MoonStar } from "lucide-react";
 import { CwMobileNav } from "@/components/cw/CwMobileNav";
+import { CwHomeSettings } from "@/components/cw/CwHomeSettings";
 import { CwSiteSettings } from "@/components/cw/CwSiteSettings";
 import { CwThemeToggle } from "@/components/cw/CwThemeToggle";
 import { Footer } from "@/components/Footer";
@@ -25,8 +26,9 @@ export default async function SiteSettingsPage() {
         </div>
       </header>
       <section className="mx-auto max-w-6xl px-5 pb-16 pt-8 md:px-8 md:pt-12">
-        <CwPageHero eyebrow={`${brand.brandName} · Settings`} title="내 사이트의" accent="이름과 로고." description="저장하면 모든 화면에 바로 반영됩니다." />
+        <CwPageHero eyebrow={`${brand.brandName} · Settings`} title="내 사이트의" accent="이름과 첫 화면." description="저장하면 모든 화면에 바로 반영됩니다." />
         <CwSiteSettings />
+        <CwHomeSettings />
       </section>
       <Footer />
     </main>

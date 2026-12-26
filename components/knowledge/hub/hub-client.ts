@@ -3,6 +3,7 @@ import type { AiSignals, GraphResponse, KnowledgeCategory, LinkStatus } from "@/
 export type { GraphResponse, KnowledgeCategory };
 
 export type KnowledgeItem = {
+  home_section?: string | null;
   id: string;
   title: string;
   summary: string | null;

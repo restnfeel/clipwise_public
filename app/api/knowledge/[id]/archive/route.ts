@@ -1,22 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isApiAuthError, requireApiUserId } from "@/lib/auth/api-session";
-import { workspaceIdsForUser } from "@/lib/connector/workspace-scope";
-import { ArchiveError, archiveStatusFor, publishToArchive, readArchiveItem, unpublishFromArchive } from "@/lib/knowledge/archive/archive-server";
-import { canReviewWorkspace } from "@/lib/workspace/workspace-settings";
+import { ArchiveError, archiveStatusFor, publishToArchive, unpublishFromArchive } from "@/lib/knowledge/archive/archive-server";
+import { archiveAccess, saveHomeSection } from "@/lib/knowledge/archive/archive-access";
 
 type Params = { params: Promise<{ id: string }> };
-
-/** 지식이 내 워크스페이스 소속인지(404) 확인한 뒤, 그 워크스페이스의 검수 권한(403)을 본다. */
-async function authorize(itemId: string) {
-  const auth = await requireApiUserId();
-  if (isApiAuthError(auth)) return { error: auth.error };
-  const workspaceIds = await workspaceIdsForUser(auth.userId);
-  const item = await readArchiveItem(itemId, workspaceIds);
-  if (!(await canReviewWorkspace(auth.userId, item.workspace_id))) {
-    return { error: NextResponse.json({ error: "이 워크스페이스의 검수 권한이 필요합니다.", code: "FORBIDDEN" }, { status: 403 }) };
-  }
-  return { userId: auth.userId, workspaceIds };
-}
 
 function failure(error: unknown) {
   if (error instanceof ArchiveError) return NextResponse.json({ error: error.message, code: error.code }, { status: error.status });
@@ -24,21 +11,38 @@ function failure(error: unknown) {
   return NextResponse.json({ error: "아카이브 처리에 실패했습니다." }, { status: 500 });
 }
 
+async function userOrError() {
+  const auth = await requireApiUserId();
+  return isApiAuthError(auth) ? auth.error : auth.userId;
+}
+
 export async function POST(_request: NextRequest, { params }: Params) {
+  const userId = await userOrError();
+  if (typeof userId !== "string") return userId;
   const { id } = await params;
   try {
-    const access = await authorize(id);
-    if ("error" in access) return access.error;
+    const access = await archiveAccess(userId, id);
     return NextResponse.json({ archive: await publishToArchive(id, access.workspaceIds, access.userId) });
   } catch (error) { return failure(error); }
 }
 
 export async function DELETE(_request: NextRequest, { params }: Params) {
+  const userId = await userOrError();
+  if (typeof userId !== "string") return userId;
   const { id } = await params;
   try {
-    const access = await authorize(id);
-    if ("error" in access) return access.error;
+    await archiveAccess(userId, id);
     await unpublishFromArchive([id]);
     return NextResponse.json({ archive: (await archiveStatusFor([id])).get(id) || null });
+  } catch (error) { return failure(error); }
+}
+
+export async function PATCH(request: NextRequest, { params }: Params) {
+  const userId = await userOrError();
+  if (typeof userId !== "string") return userId;
+  const { id } = await params;
+  try {
+    const access = await archiveAccess(userId, id, true);
+    return NextResponse.json({ homeSection: await saveHomeSection(id, access.workspaceIds, await request.json().catch(() => null)) });
   } catch (error) { return failure(error); }
 }
