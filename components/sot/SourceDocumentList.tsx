@@ -131,7 +131,7 @@ export function SourceDocumentList({ provider, reloadKey = 0, emptyMessage = "�
         {selected.source_url ? <a href={selected.source_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 border border-[var(--cw-accent)] bg-[var(--cw-accent)] px-3 py-2 text-xs font-semibold text-white hover:opacity-90">원본 서비스에서 열기 <ExternalLink className="h-3 w-3" /></a> : null}
       </div>}
     >
-      {isExcluded(selected) ? <p className="mb-4 border border-red-200 bg-red-50 px-4 py-3 text-xs leading-6 text-red-700">제외한 원본입니다. 지식 추출·검색 등 Clipwise 기능에서 사용하지 않으며, 다시 동기화해도 제외 상태가 유지됩니다.</p> : null}
+      {isExcluded(selected) ? <p className="mb-4 border border-red-200 bg-red-50 px-4 py-3 text-xs leading-6 text-red-700">제외한 원본입니다. 지식 추출과 검색에서 사용하지 않으며, 다시 동기화해도 제외 상태가 유지됩니다.</p> : null}
       <section><p className="text-xs font-semibold text-[var(--cw-ink)]">원문</p><p className="mt-2 whitespace-pre-wrap break-words border-l-2 border-[var(--cw-border)] pl-4">{selected.body || "본문 없음"}</p></section>
     </CwDetailDrawer> : null}
   </section>;

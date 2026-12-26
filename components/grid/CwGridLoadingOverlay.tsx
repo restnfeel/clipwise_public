@@ -2,7 +2,7 @@
 
 import { Loader2 } from "lucide-react";
 
-export const CW_GRID_LOADING_TEXT = "Clipwise 지식을 관리하는 스마트한 비서";
+export const CW_GRID_LOADING_TEXT = "지식을 불러오는 중입니다.";
 
 // AG Grid `loading` 상태에서 표 영역 위에 뜨는 공용 로딩 오버레이.
 export function CwGridLoadingOverlay() {

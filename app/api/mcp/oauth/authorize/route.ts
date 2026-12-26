@@ -6,6 +6,7 @@ import { mcpLoginRedirectUrl, mcpResourceForRequest, oauthError } from "@/lib/mc
 import { areMcpScopesSupported, findRegisteredMcpRedirectUri, isValidPkceChallenge, normalizeMcpScopes } from "@/lib/mcp/mcp-oauth";
 import { getMcpOauthClient, issueMcpAuthorizationCode } from "@/lib/mcp/mcp-oauth-store";
 import { verifyMcpAccessKey } from "@/lib/mcp/mcp-access-key";
+import { readSiteBrand } from "@/lib/branding/site-brand";
 
 function escapeHtml(value: string) { return value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] ?? c); }
 async function validate(req: NextRequest) {
@@ -32,7 +33,7 @@ async function validate(req: NextRequest) {
       p.get("code_challenge_method") !== "S256" ? "code_challenge_method=S256이 필요합니다." :
       !clientId ? "client_id가 없습니다." : !redirectUri ? "redirect_uri가 없습니다." :
       !state ? "state가 없습니다." : !isValidPkceChallenge(challenge) ? "code_challenge가 올바르지 않습니다." :
-      resource !== mcpResourceForRequest(req) ? "resource가 Clipwise MCP URL과 일치하지 않습니다." : "scope가 지원되지 않습니다.";
+      resource !== mcpResourceForRequest(req) ? "resource가 이 사이트 MCP 주소와 일치하지 않습니다." : "scope가 지원되지 않습니다.";
     return { ok: false as const, reason };
   }
   const client = await getMcpOauthClient(clientId);
@@ -69,7 +70,8 @@ export async function GET(req: NextRequest) {
   const userId = await resolveAuthorizedUserId(req);
   if (!userId) return Response.redirect(mcpLoginRedirectUrl(req));
   const action = escapeHtml(req.nextUrl.pathname + req.nextUrl.search);
-  return new Response(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Clipwise MCP 연결 승인</title></head><body style="font-family:system-ui;background:#f7f3ec;color:#302a25;display:grid;place-items:center;min-height:100vh"><main style="max-width:520px;border:1px solid #ded6ca;border-radius:18px;padding:32px;background:#fffdf9;box-shadow:0 12px 40px #5b463322"><p style="color:#9a6b32">CLIPWISE · MCP</p><h1>${escapeHtml(valid.client.clientName)} 연결 승인</h1><p>Claude가 Clipwise의 Tiro·지식 도구를 사용하도록 허용합니다.</p><p>권한: ${escapeHtml(normalizeMcpScopes(valid.scope).map((scope) => scope === "mcp:learn" ? "지식 draft 저장(공개는 사람이 검토 후)" : "지식·노트 조회").join(", "))}</p><form method="post" action="${action}"><button name="decision" value="approve" style="padding:12px 18px;background:#9a6b32;color:white;border:0;border-radius:9px;font-weight:700">연결 승인</button> <button name="decision" value="deny" style="padding:12px 18px;background:transparent;border:1px solid #a99b8c;border-radius:9px">거부</button></form></main></body></html>`, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+  const brandName = escapeHtml(readSiteBrand().brandName);
+  return new Response(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${brandName} MCP 연결 승인</title></head><body style="font-family:system-ui;background:#f7f3ec;color:#302a25;display:grid;place-items:center;min-height:100vh"><main style="max-width:520px;border:1px solid #ded6ca;border-radius:18px;padding:32px;background:#fffdf9;box-shadow:0 12px 40px #5b463322"><p style="color:#9a6b32">${brandName} · MCP</p><h1>${escapeHtml(valid.client.clientName)} 연결 승인</h1><p>연결한 에이전트가 이 사이트의 Tiro·지식 도구를 사용하도록 허용합니다.</p><p>권한: ${escapeHtml(normalizeMcpScopes(valid.scope).map((scope) => scope === "mcp:learn" ? "지식 draft 저장(공개는 사람이 검토 후)" : "지식·노트 조회").join(", "))}</p><form method="post" action="${action}"><button name="decision" value="approve" style="padding:12px 18px;background:#9a6b32;color:white;border:0;border-radius:9px;font-weight:700">연결 승인</button> <button name="decision" value="deny" style="padding:12px 18px;background:transparent;border:1px solid #a99b8c;border-radius:9px">거부</button></form></main></body></html>`, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
 }
 
 export async function POST(req: NextRequest) {

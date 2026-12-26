@@ -1,3 +1,5 @@
+import { readSiteBrand } from "../branding/site-brand";
+
 type EnvLike = Record<string, string | undefined>;
 
 export type SiteLegal = {
@@ -17,7 +19,7 @@ function trim(value: string | undefined): string {
 }
 
 export function readSiteLegal(env: EnvLike = process.env): SiteLegal {
-  const brandName = trim(env.NEXT_PUBLIC_BRAND_NAME) || "이 사이트";
+  const brandName = readSiteBrand(env).brandName;
   const operatorName = trim(env.NEXT_PUBLIC_OPERATOR_NAME);
   const contact = trim(env.NEXT_PUBLIC_OPERATOR_CONTACT);
   const effectiveDate = trim(env.NEXT_PUBLIC_POLICY_EFFECTIVE_DATE);

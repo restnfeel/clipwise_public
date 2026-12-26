@@ -6,10 +6,13 @@ import { CwMobileNav } from "@/components/cw/CwMobileNav";
 import { CwThemeToggle } from "@/components/cw/CwThemeToggle";
 import { Footer } from "@/components/Footer";
 import { listArchiveWorkspaces } from "@/lib/blog/workspace-archive";
+import { readSiteBrand } from "@/lib/branding/site-brand";
+
+const brand = readSiteBrand();
 
 export const metadata: Metadata = {
-  title: "지식 아카이브 | Clipwise",
-  description: "Clipwise 워크스페이스들이 공개한 기록과 통찰을 모아 봅니다.",
+  title: `지식 아카이브 | ${brand.brandName}`,
+  description: `${brand.brandName}에서 공개한 기록과 지식을 모아 봅니다.`,
 };
 
 export const dynamic = "force-dynamic";
@@ -22,11 +25,11 @@ export default async function BlogPage() {
   return (
     <main className="min-h-screen bg-[var(--cw-paper)] text-[var(--cw-ink)]">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-6 md:px-8">
-        <Link href="/" className="flex items-center gap-2 text-sm font-semibold tracking-wide"><MoonStar className="h-5 w-5 text-[var(--cw-accent)]" /> Clipwise</Link>
+        <Link href="/" className="flex items-center gap-2 text-sm font-semibold tracking-wide"><MoonStar className="h-5 w-5 text-[var(--cw-accent)]" /> {brand.brandName}</Link>
         <div className="flex items-center gap-3"><CwThemeToggle /><CwMobileNav /></div>
       </header>
       <section className="mx-auto max-w-5xl px-5 pb-24 pt-12 md:px-8 md:pt-20">
-        <p className="text-xs font-bold uppercase tracking-[0.28em] text-[var(--cw-accent)]">Clipwise · Archive</p>
+        <p className="text-xs font-bold uppercase tracking-[0.28em] text-[var(--cw-accent)]">{brand.brandName} · Archive</p>
         <h1 className="mt-5 font-serif text-4xl leading-tight md:text-6xl">기록을 다시 꺼내<br /><span className="text-[var(--cw-accent)]">오늘의 통찰로.</span></h1>
         <p className="mt-6 max-w-xl text-sm leading-8 text-[var(--cw-muted)]">워크스페이스를 골라 공개된 지식 기록을 읽어보세요.</p>
         <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">

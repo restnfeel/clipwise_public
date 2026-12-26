@@ -30,7 +30,7 @@ export function tiroErrorDetails(error: unknown, fallback: string) {
 /** 사용자가 등록한 Tiro 자격증명을 읽는다. */
 export async function resolveTiroCredentials(workspaceId: string, userId: string) {
   const target = workspaceId;
-  if (!target) throw new TiroConnectorError("CONFIGURATION_ERROR", "Clipwise workspace가 설정되지 않았습니다.");
+  if (!target) throw new TiroConnectorError("CONFIGURATION_ERROR", "워크스페이스가 설정되지 않았습니다.");
   try {
     const { values } = await resolveSourceCredentials(target, "tiro", userId);
     return { apiKey: values.apiKey, workspaceGuid: values.workspaceGuid };

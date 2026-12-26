@@ -9,11 +9,12 @@ import { applyMcpCors, mcpCorsPreflight, mcpResourceForRequest, mcpWwwAuthentica
 import { bearerToken } from "@/lib/mcp/mcp-oauth";
 import { verifyMcpAccessToken } from "@/lib/mcp/mcp-oauth-store";
 import { workspaceIdsForUser } from "@/lib/connector/workspace-scope";
+import { readSiteBrand } from "@/lib/branding/site-brand";
 
 export const maxDuration = 60;
 function result(value: unknown, isError = false) { return { isError, content: [{ type: "text" as const, text: JSON.stringify(value) }] }; }
 function createServer(principal: { userId: string; workspaceIds: string[]; scopes: string[] }) {
-  const server = new McpServer({ name: "Clipwise", version: "1.0.0" });
+  const server = new McpServer({ name: readSiteBrand().brandName, version: "1.0.0" });
   const workspaceIds = principal.workspaceIds;
   server.registerTool("tiro_context", { title: "Tiro 노트 조회", description: "본인 workspace의 Tiro 노트를 조회합니다.", inputSchema: { limit: z.number().int().min(1).max(50).optional() } }, async ({ limit }) => result({ resource: "tiro", notes: await listStoredTiroNotes({ limit: limit || 10, workspaceIds }) }));
   server.registerTool("tiro_search", { title: "Tiro 노트 검색", description: "본인 workspace의 Tiro 노트를 검색합니다.", inputSchema: { query: z.string().min(1).max(2000), limit: z.number().int().min(1).max(50).optional() } }, async ({ query, limit }) => result({ resource: "tiro", query, notes: await searchStoredTiroNotes(query, { limit: limit || 10, workspaceIds }) }));

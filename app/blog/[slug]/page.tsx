@@ -8,6 +8,9 @@ import { CwMobileNav } from "@/components/cw/CwMobileNav";
 import { CwThemeToggle } from "@/components/cw/CwThemeToggle";
 import { renderSafeMarkdown } from "@/lib/blog/safe-markdown";
 import { getPublishedPost } from "@/lib/blog/workspace-archive";
+import { readSiteBrand } from "@/lib/branding/site-brand";
+
+const brand = readSiteBrand();
 
 interface BlogPostVideo {
   id: string;
@@ -27,12 +30,12 @@ export async function generateMetadata({
 
   if (!post) {
     return {
-      title: "포스트를 찾을 수 없습니다 | Clipwise",
+      title: `포스트를 찾을 수 없습니다 | ${brand.brandName}`,
     };
   }
 
   return {
-    title: `${post.title} | Clipwise 지식`,
+    title: `${post.title} | ${brand.brandName} 지식`,
     description: post.excerpt || post.content.substring(0, 160),
   };
 }
@@ -53,7 +56,7 @@ export default async function BlogPostPage({
     <main className="min-h-screen bg-[var(--cw-paper)] text-[var(--cw-ink)]">
       <header className="border-b border-[var(--cw-border)] bg-[var(--cw-paper)]/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5 md:px-8">
-          <Link href="/" className="flex items-center gap-2 text-sm font-semibold tracking-[0.12em] text-[var(--cw-ink)]"><span className="grid h-8 w-8 place-items-center rounded-full bg-[var(--cw-accent)] text-white">C</span>CLIPWISE</Link>
+          <Link href="/" className="flex items-center gap-2 text-sm font-semibold tracking-[0.12em] text-[var(--cw-ink)]"><span className="grid h-8 w-8 place-items-center rounded-full bg-[var(--cw-accent)] text-white">{brand.brandName.slice(0, 1)}</span>{brand.brandName}</Link>
           <div className="flex items-center gap-3"><div className="hidden sm:block"><CwAuthNav /></div><CwThemeToggle /><CwMobileNav /></div>
         </div>
       </header>
@@ -65,16 +68,6 @@ export default async function BlogPostPage({
               <div className="absolute left-0 top-0 bottom-0 w-1 bg-gradient-to-b from-brand-400/60 via-brand-300/40 to-transparent hidden md:block rounded-l-2xl" aria-hidden />
 
               <div className="p-8 md:p-12 md:pl-14">
-                <div className="mb-10 rounded-2xl border border-brand-200/60 bg-brand-50/50 p-6 text-sm text-stone-700 leading-relaxed">
-                  <p className="font-semibold text-brand-800 mb-2">
-                    클립와이즈는 AI를 이용한 지식시스템(LMS)을 만드는 서비스를 제공합니다.
-                  </p>
-                  <p>
-                    현재 지식 아카이브는 RAG화된 간단 체험형이며, 실제 저작권은 유튜브 해당 채널에 있습니다.
-                    구독 서비스는 2차가공된 LMS 서비스를 제공하며, 원 저작동영상 링크를 반드시 포함시켜 해당 동영상의 재조회를 도와주는 역할을 합니다.
-                  </p>
-                </div>
-
                 <header className="mb-10">
                   <div className="h-px w-12 bg-brand-300/60 rounded-full mb-6" aria-hidden />
                   <h1 className="font-serif text-3xl md:text-4xl lg:text-[2.5rem] font-bold text-stone-900 tracking-tight leading-[1.2]">
@@ -94,7 +87,7 @@ export default async function BlogPostPage({
                         {post.workspace.displayName}
                       </Link>
                     ) : (
-                      <span className="font-accent text-brand-600 font-medium">Clipwise</span>
+                      <span className="font-accent text-brand-600 font-medium">{brand.brandName}</span>
                     )}
                   </div>
                 </header>

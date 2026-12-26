@@ -1,11 +1,14 @@
+import { readSiteBrand } from "@/lib/branding/site-brand";
+
 export const WORKSPACE_NAME_MAX = 30;
 
 export type CoverImageType = "image/jpeg" | "image/png" | "image/webp";
 
+
 /** 지식 아카이브 등 공개 화면에 쓰는 "{이름} Workspace" 표기. */
 export function workspaceDisplayName(name: string | null | undefined) {
   const trimmed = (name || "").trim();
-  if (!trimmed) return "Clipwise Workspace";
+  if (!trimmed) return `${readSiteBrand().brandName} Workspace`;
   return /workspace$/i.test(trimmed) ? trimmed : `${trimmed} Workspace`;
 }
 

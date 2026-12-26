@@ -2,13 +2,14 @@ import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import "./globals.css";
 import { Providers } from "@/components/Providers";
+import { readSiteBrand } from "@/lib/branding/site-brand";
 
 const googleAnalyticsId = process.env.NEXT_PUBLIC_GOOGLE_ANALYTICS_ID?.trim();
+const siteBrand = readSiteBrand();
 
 export const metadata: Metadata = {
-  title: `${process.env.NEXT_PUBLIC_BRAND_NAME || "Clipwise"} - 원본을 AI 지식으로 연결하는 workspace`,
-  description:
-    "Tiro와 회의록 같은 원본을 지식화하고 Claude MCP와 연결하는 Clipwise workspace",
+  title: siteBrand.seoTitle,
+  description: siteBrand.seoDescription,
   icons: {
     icon: "/favicon.ico",
     shortcut: "/favicon.ico",

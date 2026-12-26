@@ -23,7 +23,7 @@ const KnowledgeGraphView = dynamic(() => import("@/components/knowledge/hub/Know
 const REVIEW_MESSAGES: Record<string, string> = {
   "draft>reviewed": "검토 완료했습니다.",
   "reviewed>published": "지식을 공유 상태로 전환했습니다.",
-  "reviewed>draft": "검토를 취소했습니다. Claude 검색에서 빠집니다.",
+  "reviewed>draft": "검토를 취소했습니다. 에이전트 검색에서 빠집니다.",
   "published>reviewed": "공유를 취소했습니다.",
 };
 const VIEWS: { id: HubView; label: string; hint: string; icon: typeof List }[] = [
@@ -155,7 +155,7 @@ export function KnowledgeHubSection() {
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.25em] text-[var(--cw-accent)]">Knowledge workspace</p>
           <h2 className="mt-3 font-serif text-3xl">지식함</h2>
-          <p className="mt-3 max-w-2xl text-sm leading-7 text-[var(--cw-body)]">모인 지식을 AI가 분류·태그·연결로 정리합니다. 분류는 직접 고치고 합칠 수 있고, 검토된 지식만 Claude MCP로 공유됩니다.</p>
+          <p className="mt-3 max-w-2xl text-sm leading-7 text-[var(--cw-body)]">지식 카드를 검색하고 검토합니다. 분류는 직접 고치고 합칠 수 있고, 검토한 지식은 연결한 에이전트가 찾을 수 있습니다.</p>
         </div>
         <Brain className="hidden h-12 w-12 text-[var(--cw-accent)] md:block" />
       </div>
@@ -201,6 +201,6 @@ export function KnowledgeHubSection() {
 
     {detailId && <KnowledgeDetailDrawer key={detailId} itemId={detailId} initial={detailInitial} categories={graph.categories} canReview={workspace?.canReview ?? false} onClose={closeDetail} onOpenItem={setDetailId} onChanged={onItemChanged} onReview={review} onDelete={setDeleteTarget} />}
     {managerOpen && <KnowledgeCategoryManager categories={graph.categories} onClose={() => setManagerOpen(false)} onChanged={reloadAll} />}
-    <ConfirmDialog isOpen={deleteTarget !== null} title="지식함에서 제거" message={`"${deleteTarget?.title || ""}" 지식을 삭제합니다. Claude 검색에서도 빠지며 되돌릴 수 없습니다. 원본 Tiro 노트는 남아 있어 다시 지식화할 수 있습니다.`} confirmText="제거" cancelText="취소" type="danger" onConfirm={() => void remove()} onCancel={() => setDeleteTarget(null)} />
+    <ConfirmDialog isOpen={deleteTarget !== null} title="지식함에서 제거" message={`"${deleteTarget?.title || ""}" 지식을 삭제합니다. 에이전트 검색에서도 빠지며 되돌릴 수 없습니다. 원본 Tiro 노트는 남아 있어 다시 지식화할 수 있습니다.`} confirmText="제거" cancelText="취소" type="danger" onConfirm={() => void remove()} onCancel={() => setDeleteTarget(null)} />
   </section>;
 }

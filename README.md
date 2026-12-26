@@ -87,7 +87,7 @@ yarn start
 | `OPENROUTER_API_KEY` (+ `OPENROUTER_MODEL`) | AI 자동 정리 (우선 사용) |
 | `OPENAI_API_KEY` (+ `OPENAI_MODEL`, `OPENAI_BASE_URL`) | AI 자동 정리 (OpenAI 규격 호환 서버) |
 | `NEXT_PUBLIC_APP_URL` | 공개 주소 (검색엔진용 주소, 사이트맵) |
-| `NEXT_PUBLIC_BRAND_NAME`, `NEXT_PUBLIC_BRAND_LOGO_URL` | 화면에 보이는 이름과 로고 |
+| `NEXT_PUBLIC_BRAND_NAME`, `NEXT_PUBLIC_BRAND_LOGO_URL` | 화면에 보이는 이름과 로고 (이름을 비우면 Agent C 마이홈) |
 | `NEXT_PUBLIC_OPERATOR_NAME`, `NEXT_PUBLIC_OPERATOR_CONTACT`, `NEXT_PUBLIC_POLICY_EFFECTIVE_DATE` | 약관·개인정보 안내에 보이는 운영자 이름, 연락처, 시행일 |
 | `NEXT_PUBLIC_GOOGLE_ANALYTICS_ID` | Google Analytics |
 | `ENCRYPTION_KEY_PREVIOUS` | 암호화 키를 바꿀 때 이전 키 |

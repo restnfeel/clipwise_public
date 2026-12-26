@@ -28,7 +28,7 @@ export async function withKnowledgeWorkspace(handler: (context: HubContext) => P
   if (isApiAuthError(auth)) return auth.error;
   try {
     const [workspaceId] = await workspaceIdsForUser(auth.userId);
-    if (!workspaceId) throw new KnowledgeHubError("WORKSPACE_REQUIRED", "Clipwise workspace가 설정되지 않았습니다.", 503);
+    if (!workspaceId) throw new KnowledgeHubError("WORKSPACE_REQUIRED", "워크스페이스가 설정되지 않았습니다.", 503);
     if (options.reviewer && !REVIEWER_ROLES.includes(await workspaceRoleForUser(auth.userId, workspaceId) || "")) {
       throw new KnowledgeHubError("FORBIDDEN", "workspace 검수 권한이 필요합니다.", 403);
     }

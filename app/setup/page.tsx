@@ -4,16 +4,18 @@ import { SetupSqlCopy } from "@/components/setup/SetupSqlCopy";
 import { listCompanyGuides } from "@/lib/setup/company-guides";
 import { getDatabaseSetupStatus } from "@/lib/setup/database-status";
 import { readSetupSql } from "@/lib/setup/init-sql";
+import { readSiteBrand } from "@/lib/branding/site-brand";
 
 export default async function SetupPage() {
   const sql = await readSetupSql();
   const status = await getDatabaseSetupStatus().catch(() => ({ ready: false, missing: [], unavailable: true }));
   const guides = listCompanyGuides();
+  const brand = readSiteBrand();
   return (
     <main className="min-h-screen bg-[var(--cw-paper)] px-5 py-10 text-[var(--cw-ink)] md:px-10 md:py-16">
       <div className="mx-auto max-w-5xl">
         <div className="flex items-center justify-between gap-4">
-          <Link href="/" className="text-lg font-bold tracking-[0.12em]">CLIPWISE</Link>
+          <Link href="/" className="text-lg font-bold tracking-[0.12em]">{brand.brandName}</Link>
           <Link href="/login" className="text-sm font-semibold text-[var(--cw-accent)]">로그인으로 돌아가기</Link>
         </div>
         <section className="mt-12 border border-[var(--cw-border)] bg-[var(--cw-panel)] p-6 md:p-10">

@@ -24,7 +24,7 @@ export async function saveDocumentAnalysis(input: { workspaceId: string; userId?
     return { ok: false, code: "STORAGE_ERROR", message: "지식 원장을 확인하지 못했습니다." };
   }
   if (existing && existing.status !== "draft") {
-    return { ok: false, code: "ALREADY_REVIEWED", message: "같은 문서·제목의 지식이 이미 검토되었습니다. 제목을 바꿔 새로 저장하거나 Clipwise에서 직접 수정하세요.", itemId: existing.id };
+    return { ok: false, code: "ALREADY_REVIEWED", message: "같은 문서·제목의 지식이 이미 검토되었습니다. 제목을 바꿔 새로 저장하거나 지식함에서 직접 수정하세요.", itemId: existing.id };
   }
 
   const select = "id,title,status,updated_at";

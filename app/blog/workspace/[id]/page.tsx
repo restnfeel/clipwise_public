@@ -7,6 +7,9 @@ import { CwMobileNav } from "@/components/cw/CwMobileNav";
 import { CwThemeToggle } from "@/components/cw/CwThemeToggle";
 import { Footer } from "@/components/Footer";
 import { getArchiveWorkspace, listWorkspacePosts } from "@/lib/blog/workspace-archive";
+import { readSiteBrand } from "@/lib/branding/site-brand";
+
+const brand = readSiteBrand();
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +17,7 @@ type Props = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const workspace = await getArchiveWorkspace((await params).id);
-  if (!workspace) return { title: "워크스페이스를 찾을 수 없습니다 | Clipwise" };
+  if (!workspace) return { title: `워크스페이스를 찾을 수 없습니다 | ${brand.brandName}` };
   return {
     title: `${workspace.displayName} | 지식 아카이브`,
     description: `${workspace.displayName}가 공개한 지식 기록 ${workspace.postCount.toLocaleString("ko-KR")}건`,
@@ -30,7 +33,7 @@ export default async function WorkspaceArchivePage({ params }: Props) {
   return (
     <main className="min-h-screen bg-[var(--cw-paper)] text-[var(--cw-ink)]">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-6 md:px-8">
-        <Link href="/" className="flex items-center gap-2 text-sm font-semibold tracking-wide"><MoonStar className="h-5 w-5 text-[var(--cw-accent)]" /> Clipwise</Link>
+        <Link href="/" className="flex items-center gap-2 text-sm font-semibold tracking-wide"><MoonStar className="h-5 w-5 text-[var(--cw-accent)]" /> {brand.brandName}</Link>
         <div className="flex items-center gap-3"><CwThemeToggle /><CwMobileNav /></div>
       </header>
       <section className="mx-auto max-w-5xl px-5 pb-24 pt-6 md:px-8 md:pt-10">
@@ -40,7 +43,7 @@ export default async function WorkspaceArchivePage({ params }: Props) {
             <WorkspaceCover coverUrl={workspace.coverUrl} fallbackImage={workspace.fallbackImage} name={workspace.name} />
           </div>
         </div>
-        <p className="mt-10 text-xs font-bold uppercase tracking-[0.28em] text-[var(--cw-accent)]">Clipwise · Archive</p>
+        <p className="mt-10 text-xs font-bold uppercase tracking-[0.28em] text-[var(--cw-accent)]">{brand.brandName} · Archive</p>
         <h1 className="mt-4 font-serif text-4xl leading-tight md:text-5xl">{workspace.displayName}</h1>
         <p className="mt-4 text-sm text-[var(--cw-muted)]">공개 지식 {workspace.postCount.toLocaleString("ko-KR")}건</p>
         <div className="mt-10 grid gap-5 md:grid-cols-2">

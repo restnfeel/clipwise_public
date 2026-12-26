@@ -8,7 +8,7 @@ export async function POST(request: NextRequest) {
   const auth = await requireApiUserId(); if (isApiAuthError(auth)) return auth.error;
   const body = await request.json().catch(() => null) as { noteIds?: unknown; limit?: unknown } | null;
   const workspaceIds = await workspaceIdsForUser(auth.userId); const workspaceId = workspaceIds[0];
-  if (!workspaceId) return NextResponse.json({ error: "Clipwise workspace가 설정되지 않았습니다." }, { status: 503 });
+  if (!workspaceId) return NextResponse.json({ error: "워크스페이스가 설정되지 않았습니다." }, { status: 503 });
   let noteIds: string[] = Array.isArray(body?.noteIds) ? body.noteIds.filter((value): value is string => typeof value === "string") : [];
   if (!noteIds.length) {
     const parsedLimit = typeof body?.limit === "number" && Number.isFinite(body.limit) ? Math.min(20, Math.max(1, Math.floor(body.limit))) : 10;
