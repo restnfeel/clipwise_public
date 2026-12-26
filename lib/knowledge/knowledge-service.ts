@@ -30,7 +30,7 @@ export async function createKnowledgeFromTiroNote(noteId: string, workspaceId: s
   if (source.workspace_id && source.workspace_id !== workspaceId) throw new Error("Tiro 노트의 workspace가 요청 workspace와 일치하지 않습니다.");
   const { data: sourceDocument, error: sourceDocumentError } = await supabaseAdmin.from("cw_source_documents").select("id,source_revision").eq("workspace_id", workspaceId).eq("source_system", "tiro").eq("source_id", source.source_id).maybeSingle();
   const { data: existing } = await supabaseAdmin.from("cw_knowledge_items").select("id,status").eq("workspace_id", workspaceId).eq("source_system", "tiro").eq("source_id", source.source_id).eq("type", "meeting").maybeSingle();
-  const processing: Record<string, unknown> = { workspace_id: workspaceId, source_system: "tiro", source_id: source.source_id, source_note_id: source.id, type: "meeting", title: source.title, body: source.content || "", status: "processing", visibility: "private", source_updated_at: source.source_updated_at || null, created_by: actorUserId || null, updated_at: new Date().toISOString() };
+  const processing: Record<string, unknown> = { workspace_id: workspaceId, source_system: "tiro", source_id: source.source_id, source_note_id: source.id, type: "meeting", title: source.title, body: source.content || "", status: "processing", visibility: "private", knowledge_scope: "personal", source_updated_at: source.source_updated_at || null, created_by: actorUserId || null, updated_at: new Date().toISOString() };
   if (!sourceDocumentError) { processing.source_document_id = sourceDocument?.id || null; processing.source_revision = sourceDocument?.source_revision || source.source_updated_at || null; }
   const { data: item, error: processingError } = existing
     ? await supabaseAdmin.from("cw_knowledge_items").update(processing).eq("id", existing.id).select("*").single()
@@ -48,10 +48,12 @@ export async function createKnowledgeFromTiroNote(noteId: string, workspaceId: s
 
 export { isHubSchemaMissing, KNOWLEDGE_ITEM_SELECT };
 
-export async function listKnowledgeItems(options: { workspaceIds: string[]; query?: string; status?: string; limit?: number; readableOnly?: boolean; categoryId?: string | "none"; tag?: string }) {
-  if (!options.workspaceIds.length) return [];
+async function queryKnowledgeItems(options: { workspaceIds: string[]; query?: string; status?: string; limit?: number; readableOnly?: boolean; categoryId?: string | "none"; tag?: string; companyOnly?: boolean }) {
+  if (!options.companyOnly && !options.workspaceIds.length) return [];
+  const limit = Math.min(100, Math.max(1, options.limit || 30));
   const build = (select: string, withHub: boolean) => {
-    let request = supabaseAdmin.from("cw_knowledge_items").select(select).in("workspace_id", options.workspaceIds).order("updated_at", { ascending: false }).limit(Math.min(100, Math.max(1, options.limit || 30)));
+    let request = supabaseAdmin.from("cw_knowledge_items").select(select).order("updated_at", { ascending: false }).limit(limit);
+    request = options.companyOnly ? request.eq("knowledge_scope", "company") : request.in("workspace_id", options.workspaceIds);
     if (options.query?.trim()) { const q = options.query.trim().replace(/[\\%_]/g, "\\$&"); request = request.or(`title.ilike.%${q}%,summary.ilike.%${q}%,body.ilike.%${q}%`); }
     if (options.status) request = request.eq("status", options.status);
     if (options.readableOnly) request = request.in("status", ["reviewed", "published"]);
@@ -67,4 +69,15 @@ export async function listKnowledgeItems(options: { workspaceIds: string[]; quer
   }
   if (error) throw new Error("지식 목록을 읽지 못했습니다.");
   return (data || []) as unknown as Record<string, unknown>[];
+}
+
+export async function listKnowledgeItems(options: { workspaceIds: string[]; query?: string; status?: string; limit?: number; readableOnly?: boolean; categoryId?: string | "none"; tag?: string; includeCompany?: boolean }) {
+  if (!options.workspaceIds.length && !options.includeCompany) return [];
+  const personal = await queryKnowledgeItems(options);
+  if (!options.includeCompany) return personal;
+  const company = await queryKnowledgeItems({ ...options, companyOnly: true, categoryId: undefined });
+  const seen = new Set(personal.map((item) => String(item.id)));
+  const merged = [...personal, ...company.filter((item) => !seen.has(String(item.id)))];
+  merged.sort((left, right) => String(right.updated_at || "").localeCompare(String(left.updated_at || "")));
+  return merged.slice(0, Math.min(100, Math.max(1, options.limit || 30)));
 }

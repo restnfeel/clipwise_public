@@ -24,7 +24,7 @@ export default async function KnowledgeManagementPage() {
         </div>
       </header>
       <section className="mx-auto max-w-7xl px-5 pb-16 pt-8 md:px-8 md:pt-12">
-        <CwPageHero eyebrow={`${brand.brandName} · Knowledge`} title="쌓인 원본을" accent="함께 쓰는 지식으로." description="지식 카드를 검색하고 검토합니다. 검토한 지식은 연결한 에이전트가 찾을 수 있습니다." />
+        <CwPageHero eyebrow={`${brand.brandName} · Knowledge`} title="업무 지식을" accent="남기고 다시 찾습니다." description="내 업무 지식과 회사 지식을 검색합니다. 저장한 내용은 대표와 관리자가 볼 수 있습니다." />
         <KnowledgeHubSection />
       </section>
       <Footer />

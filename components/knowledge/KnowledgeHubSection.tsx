@@ -14,6 +14,7 @@ import { KnowledgeCategoryManager } from "@/components/knowledge/hub/KnowledgeCa
 import { KnowledgeListView } from "@/components/knowledge/hub/KnowledgeListView";
 import { KnowledgeTagCloud } from "@/components/knowledge/hub/KnowledgeTagCloud";
 import { KnowledgeDetailDrawer } from "@/components/knowledge/hub/KnowledgeDetailDrawer";
+import { WorkKnowledgeForm } from "@/components/knowledge/WorkKnowledgeForm";
 
 const KnowledgeGraphView = dynamic(() => import("@/components/knowledge/hub/KnowledgeGraphView"), {
   ssr: false,
@@ -55,6 +56,7 @@ export function KnowledgeHubSection() {
   const [managerOpen, setManagerOpen] = useState(false);
   const [batchRunning, setBatchRunning] = useState(false);
   const [workspace, setWorkspace] = useState<WorkspaceSettings | null>(null);
+  const [searchMessage, setSearchMessage] = useState<string | null>(null);
   const closeDetail = useCallback(() => setDetailId(null), []);
 
   const setParams = useCallback((patch: Record<string, string>) => {
@@ -72,7 +74,9 @@ export function KnowledgeHubSection() {
       if (status) params.set("status", status);
       if (category) params.set("category", category);
       if (tag) params.set("tag", tag);
-      setItems((await hubFetch<{ items: KnowledgeItem[] }>(`/api/knowledge?${params}`, undefined, "지식을 읽지 못했습니다.")).items || []);
+      const result = await hubFetch<{ items: KnowledgeItem[]; message?: string }>(`/api/knowledge?${params}`, undefined, "지식을 읽지 못했습니다.");
+      setItems(result.items || []);
+      setSearchMessage(result.message || null);
     } catch (error) { notice.error(errorMessage(error, "지식을 읽지 못했습니다.")); }
     finally { setLoading(false); }
   }, [query, status, category, tag]);
@@ -150,12 +154,13 @@ export function KnowledgeHubSection() {
 
   return <section className="space-y-6">
     {workspace && <KnowledgeWorkspaceCard key={workspace.workspace.id} settings={workspace} onChange={setWorkspace} />}
+    <WorkKnowledgeForm onSaved={reloadAll} />
     <div className="border border-[var(--cw-border)] bg-[var(--cw-panel)] p-6">
       <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.25em] text-[var(--cw-accent)]">Knowledge workspace</p>
           <h2 className="mt-3 font-serif text-3xl">지식함</h2>
-          <p className="mt-3 max-w-2xl text-sm leading-7 text-[var(--cw-body)]">지식 카드를 검색하고 검토합니다. 분류는 직접 고치고 합칠 수 있고, 검토한 지식은 연결한 에이전트가 찾을 수 있습니다.</p>
+          <p className="mt-3 max-w-2xl text-sm leading-7 text-[var(--cw-body)]">내 업무 지식과 회사 지식을 함께 찾습니다. 저장한 내용은 대표와 관리자가 볼 수 있습니다. 찾는 내용이 없으면 없다고 표시합니다.</p>
         </div>
         <Brain className="hidden h-12 w-12 text-[var(--cw-accent)] md:block" />
       </div>
@@ -195,7 +200,7 @@ export function KnowledgeHubSection() {
         {view === "cloud" && <KnowledgeTagCloud tags={graph.tags} selected={tag} onSelect={(next) => setParams({ tag: next, view: next ? "" : "cloud" })} />}
         {view === "list" && (loading || items.length > 0
           ? <KnowledgeListView items={items} categories={graph.categories} activeId={detailId} loading={loading} onOpen={setDetailId} onBulkAssign={bulkAssign} />
-          : <div className="border border-dashed border-[var(--cw-border)] bg-[var(--cw-panel)] px-6 py-20 text-center"><Sparkles className="mx-auto h-8 w-8 text-[var(--cw-accent)]" /><p className="mt-4 font-serif text-xl">{category || tag || query || status ? "조건에 맞는 지식이 없습니다." : "아직 구조화된 지식이 없습니다."}</p><p className="mt-2 text-sm text-[var(--cw-muted)]">{category || tag || query || status ? "필터를 풀거나 다른 분류를 골라 보세요." : "Tiro 관리 화면에서 노트를 동기화한 뒤 지식화를 시작하세요."}</p></div>)}
+          : <div className="border border-dashed border-[var(--cw-border)] bg-[var(--cw-panel)] px-6 py-20 text-center"><Sparkles className="mx-auto h-8 w-8 text-[var(--cw-accent)]" /><p className="mt-4 font-serif text-xl">{searchMessage || (category || tag || query || status ? "찾는 내용이 없습니다." : "아직 구조화된 지식이 없습니다.")}</p><p className="mt-2 text-sm text-[var(--cw-muted)]">{category || tag || query || status ? "다른 말로 다시 찾아 보세요." : "위에서 업무 지식을 남기거나, 원본 화면에서 회의록을 가져오세요."}</p></div>)}
       </div>
     </div>
 

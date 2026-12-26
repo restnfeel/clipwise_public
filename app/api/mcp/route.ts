@@ -4,7 +4,9 @@ import { z } from "zod";
 import { NextRequest } from "next/server";
 import { listStoredTiroNotes, searchStoredTiroNotes, syncTiroNotes } from "@/lib/tiro/clipwise-tiro";
 import { listKnowledgeItems } from "@/lib/knowledge/knowledge-service";
-import { supabaseAdmin } from "@/lib/supabase";
+import { knowledgeReadAccess } from "@/lib/knowledge/knowledge-access";
+import { attachKnowledgeAuthors, createWorkKnowledge, KnowledgeWriteError } from "@/lib/knowledge/knowledge-write";
+import { searchKnowledgeResult } from "@/lib/knowledge/work-knowledge";
 import { applyMcpCors, mcpCorsPreflight, mcpResourceForRequest, mcpWwwAuthenticate } from "@/lib/mcp/mcp-http";
 import { bearerToken } from "@/lib/mcp/mcp-oauth";
 import { verifyMcpAccessToken } from "@/lib/mcp/mcp-oauth-store";
@@ -13,7 +15,7 @@ import { loadSiteBrand } from "@/lib/branding/site-settings";
 
 export const maxDuration = 60;
 function result(value: unknown, isError = false) { return { isError, content: [{ type: "text" as const, text: JSON.stringify(value) }] }; }
-async function createServer(principal: { userId: string; workspaceIds: string[]; scopes: string[] }) {
+async function createServer(principal: { userId: string; workspaceIds: string[]; knowledgeWorkspaceIds: string[]; canViewStaff: boolean; scopes: string[] }) {
   const server = new McpServer({ name: (await loadSiteBrand()).brandName, version: "1.0.0" });
   const workspaceIds = principal.workspaceIds;
   server.registerTool("tiro_context", { title: "Tiro 노트 조회", description: "본인 workspace의 Tiro 노트를 조회합니다.", inputSchema: { limit: z.number().int().min(1).max(50).optional() } }, async ({ limit }) => result({ resource: "tiro", notes: await listStoredTiroNotes({ limit: limit || 10, workspaceIds }) }));
@@ -25,15 +27,20 @@ async function createServer(principal: { userId: string; workspaceIds: string[];
     if (!workspaceId) return result({ code: "WORKSPACE_REQUIRED", message: "개인 workspace가 없습니다." }, true);
     return result({ resource: "tiro", sync: await syncTiroNotes({ workspaceId, userId: principal.userId }) });
   });
-  server.registerTool("knowledge_search", { title: "지식 검색", description: "검토되었거나 공개된 본인 workspace 지식을 검색합니다.", inputSchema: { query: z.string().min(1).max(2000), limit: z.number().int().min(1).max(50).optional() } }, async ({ query, limit }) => result({ resource: "knowledge", items: await listKnowledgeItems({ workspaceIds, query, limit: limit || 20, readableOnly: true }) }));
-  server.registerTool("knowledge_apply", { title: "지식 draft 저장", description: "승인된 지식 draft를 본인 workspace에 저장합니다.", inputSchema: { approved: z.boolean(), title: z.string().min(1).max(300), body: z.string().min(1), summary: z.string().max(5000).optional() } }, async ({ approved, title, body, summary }) => {
+  server.registerTool("knowledge_search", { title: "지식 검색", description: "내 업무 지식과 회사 지식을 검색합니다. 초안도 작성자 본인은 찾을 수 있습니다. 없으면 없다고 답합니다.", inputSchema: { query: z.string().min(1).max(2000), limit: z.number().int().min(1).max(50).optional() } }, async ({ query, limit }) => {
+    const items = await attachKnowledgeAuthors(await listKnowledgeItems({ workspaceIds: principal.knowledgeWorkspaceIds, includeCompany: true, query, limit: limit || 20 }), principal.canViewStaff);
+    return result({ resource: "knowledge", ...searchKnowledgeResult(query, items) });
+  });
+  server.registerTool("knowledge_apply", { title: "지식 draft 저장", description: "승인된 지식 draft를 본인 업무 지식에 저장합니다. 작성자가 확인하기 전에는 초안입니다.", inputSchema: { approved: z.boolean(), title: z.string().min(1).max(300), body: z.string().min(1), summary: z.string().max(5000).optional(), acknowledgeSecret: z.boolean().optional() } }, async ({ approved, title, body, summary, acknowledgeSecret }) => {
     if (!principal.scopes.includes("mcp:learn")) return result({ code: "FORBIDDEN", message: "mcp:learn 권한이 필요합니다." }, true);
     if (!approved) return result({ code: "NEEDS_APPROVAL", message: "approved:true가 필요합니다." }, true);
-    const workspaceId = workspaceIds[0];
-    if (!workspaceId) return result({ code: "WORKSPACE_REQUIRED", message: "개인 workspace가 없습니다." }, true);
-    const { data, error } = await supabaseAdmin.from("cw_knowledge_items").insert({ workspace_id: workspaceId, source_system: "mcp", source_id: `mcp:${crypto.randomUUID()}`, type: "document", title, body, summary: summary || null, status: "draft", visibility: "private", created_by: principal.userId }).select("id,title,status").single();
-    if (error || !data) return result({ code: "STORAGE_ERROR", message: "지식 draft를 저장하지 못했습니다." }, true);
-    return result({ resource: "knowledge", applied: true, item: data });
+    try {
+      const item = await createWorkKnowledge({ userId: principal.userId, title, body, summary, source: "mcp", acknowledgeSecret });
+      return result({ resource: "knowledge", applied: true, item });
+    } catch (error) {
+      if (error instanceof KnowledgeWriteError) return result({ code: error.code, message: error.message }, true);
+      return result({ code: "STORAGE_ERROR", message: "지식 draft를 저장하지 못했습니다." }, true);
+    }
   });
   return server;
 }
@@ -43,9 +50,10 @@ async function handle(request: NextRequest) {
   const principal = token ? await verifyMcpAccessToken(token) : null;
   if (!principal || principal.resource !== mcpResourceForRequest(request)) return applyMcpCors(Response.json({ error: "unauthorized", message: "MCP 로그인이 필요합니다." }, { status: 401, headers: { "WWW-Authenticate": mcpWwwAuthenticate(request) } }));
   const workspaceIds = await workspaceIdsForUser(principal.userId);
+  const knowledgeAccess = await knowledgeReadAccess(principal.userId);
   if (!workspaceIds.length || !principal.scopes.includes("mcp:read")) return applyMcpCors(Response.json({ error: "unauthorized" }, { status: 401 }));
   const transport = new WebStandardStreamableHTTPServerTransport({ enableJsonResponse: true });
-  await (await createServer({ ...principal, workspaceIds })).connect(transport);
+  await (await createServer({ ...principal, workspaceIds, knowledgeWorkspaceIds: knowledgeAccess.workspaceIds, canViewStaff: knowledgeAccess.canViewStaff })).connect(transport);
   return applyMcpCors(await transport.handleRequest(request));
 }
 export const GET = handle;

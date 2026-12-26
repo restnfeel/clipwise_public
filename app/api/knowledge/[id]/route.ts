@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { isApiAuthError, requireApiUserId } from "@/lib/auth/api-session";
 import { supabaseAdmin } from "@/lib/supabase";
 import { workspaceIdsForUser, workspaceRoleForUser } from "@/lib/connector/workspace-scope";
+import { knowledgeItemReadable, knowledgeReadAccess } from "@/lib/knowledge/knowledge-access";
+import { looksLikeSecret, SECRET_SAVE_WARNING } from "@/lib/knowledge/work-knowledge";
 import { assignCategory } from "@/lib/knowledge/hub/categories-server";
 import { isUuid, KnowledgeHubError, REVIEWER_ROLES } from "@/lib/knowledge/hub/hub-http";
 import { isHubSchemaMissing, KNOWLEDGE_ITEM_SELECT, USER_TOPICS_MAX } from "@/lib/knowledge/hub/types";
@@ -21,18 +23,19 @@ function parseUserTopics(value: unknown): string[] | null {
 
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const auth = await requireApiUserId(); if (isApiAuthError(auth)) return auth.error;
-  const { id } = await params; const ids = await workspaceIdsForUser(auth.userId);
-  const read = (select: string) => supabaseAdmin.from("cw_knowledge_items").select(select).eq("id", id).in("workspace_id", ids).maybeSingle();
+  const { id } = await params; const access = await knowledgeReadAccess(auth.userId);
+  const read = (select: string) => supabaseAdmin.from("cw_knowledge_items").select(select).eq("id", id).maybeSingle();
   let { data, error } = await read(KNOWLEDGE_ITEM_SELECT);
   if (isHubSchemaMissing(error)) ({ data, error } = await read("*"));
-  if (error || !data) return NextResponse.json({ error: "지식을 찾을 수 없습니다." }, { status: 404 });
-  return NextResponse.json({ item: { ...(data as unknown as Record<string, unknown>), archive: (await archiveStatusFor([id])).get(id) || null } });
+  const item = data as unknown as Record<string, unknown> | null;
+  if (error || !item || !knowledgeItemReadable(item, access)) return NextResponse.json({ error: "지식을 찾을 수 없습니다." }, { status: 404 });
+  return NextResponse.json({ item: { ...item, archive: (await archiveStatusFor([id])).get(id) || null } });
 }
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const auth = await requireApiUserId(); if (isApiAuthError(auth)) return auth.error;
   const { id } = await params;
-  const body = await request.json().catch(() => null) as { status?: unknown; visibility?: unknown; title?: unknown; summary?: unknown; categoryId?: unknown; topics?: unknown } | null;
+  const body = await request.json().catch(() => null) as { status?: unknown; visibility?: unknown; title?: unknown; summary?: unknown; body?: unknown; categoryId?: unknown; topics?: unknown; acknowledgeSecret?: unknown } | null;
   const ids = await workspaceIdsForUser(auth.userId);
   const { data: current } = await supabaseAdmin.from("cw_knowledge_items").select("workspace_id,status").eq("id", id).in("workspace_id", ids).maybeSingle();
   if (!current) return NextResponse.json({ error: "지식을 찾을 수 없습니다." }, { status: 404 });
@@ -42,7 +45,9 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   const organizes = body?.categoryId !== undefined || body?.topics !== undefined;
   if ((requestedStatus || body?.visibility === "public" || organizes) && !REVIEWER_ROLES.includes(role || "")) return NextResponse.json({ error: "workspace 검수 권한이 필요합니다." }, { status: 403 });
   const updates: Record<string, unknown> = { updated_at: new Date().toISOString() };
-  for (const key of ["status", "visibility", "title", "summary"] as const) if (typeof body?.[key] === "string") updates[key] = body[key];
+  for (const key of ["status", "visibility", "title", "summary", "body"] as const) if (typeof body?.[key] === "string") updates[key] = body[key];
+  const secretText = [body?.title, body?.summary, body?.body].filter((value) => typeof value === "string").join("\n");
+  if (secretText && body?.acknowledgeSecret !== true && looksLikeSecret(secretText)) return NextResponse.json({ error: SECRET_SAVE_WARNING, code: "SECRET_WARNING" }, { status: 409 });
   if (body?.topics !== undefined) {
     const topics = parseUserTopics(body.topics);
     if (!topics) return NextResponse.json({ error: `태그는 ${USER_TOPICS_MAX}개 이하, 각 30자 이내로 입력하세요.` }, { status: 400 });

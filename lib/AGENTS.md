@@ -14,9 +14,9 @@
 | `workspace/` | workspace 설정·표시·역할 상수 |
 | `sot/` | 원본(외부 소스) 공통 계약, 공급자 목록, 자격 증명 암호화 저장, 원본 문서 원장 |
 | `tiro/` | 음성 기록 원본 API 클라이언트·모델·동기화 |
-| `knowledge/` | 지식 생성·조회·분류·연결·그래프·아카이브 동기화 |
+| `knowledge/` | 지식 생성·조회·분류·연결·그래프·아카이브 동기화. 읽기 범위는 `knowledge-access.ts` |
 | `blog/` | 공개 아카이브 조회, 안전한 마크다운 렌더 |
-| `mcp/` | MCP OAuth 저장소, 인증키, 공개 주소 |
+| `mcp/` | MCP OAuth 저장소, 인증키, 연결 목록, 공개 주소 |
 | `agent/` | 에이전트 실행 기록·평가·자동 기록 |
 | `llm/` | 선택적 LLM 호출 (OpenRouter 우선, OpenAI 규격 폴백) |
 | `encryption.ts` | AES-256-GCM 암복호화, 키 교체 |
@@ -31,7 +31,7 @@
 
 ## DB 접근
 
-- 모든 쿼리에 `workspace_id`(`.in("workspace_id", workspaceIds)`) 또는 `user_id` 필터를 붙인다.
+- 모든 쿼리에 `workspace_id`(`.in("workspace_id", workspaceIds)`) 또는 `user_id` 필터를 붙인다. 지식 읽기는 `knowledgeReadAccess`가 준 범위만 쓰고, 회사 지식은 `knowledge_scope = company`로만 연다.
 - `workspaceIds`가 빈 배열이면 쿼리하지 않고 빈 결과를 돌려준다. 필터를 생략한 "전체 조회"로 떨어지지 않게 한다.
 - "기본 workspace", "가장 오래된 workspace" 같은 폴백을 만들지 않는다.
 - Supabase 응답은 `if (error)`를 확인하고 도메인 오류로 바꾼다. 오류를 삼키지 않는다.

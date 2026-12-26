@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { notice } from "@/lib/notice";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { ROLE_LABEL, type SiteRole } from "@/lib/members/roles";
+import { canDisconnectAgent, ROLE_LABEL, type SiteRole } from "@/lib/members/roles";
 
 type Member = { id: string; email: string; name: string | null; status: string; siteRole: SiteRole };
 type Invite = { id: string; email: string; siteRole: SiteRole; expiresAt: string };
@@ -132,7 +132,9 @@ export function MemberAdminSection() {
                 ) : (
                   <button type="button" onClick={() => void patch(member.id, { action: "reactivate" })} className="min-h-10 border border-[var(--cw-border)] px-3 text-sm">다시 사용</button>
                 )}
-                <button type="button" onClick={() => void patch(member.id, { action: "disconnect" })} className="min-h-10 border border-[var(--cw-border)] px-3 text-sm">에이전트 연결 끊기</button>
+                {me && canDisconnectAgent(me.siteRole, member.siteRole, false) ? (
+                  <button type="button" onClick={() => void patch(member.id, { action: "disconnect" })} className="min-h-10 border border-[var(--cw-border)] px-3 text-sm">에이전트 연결 끊기</button>
+                ) : null}
               </div>
             </div>
           </article>

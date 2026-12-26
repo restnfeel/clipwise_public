@@ -29,7 +29,7 @@
 ```text
 1. 입력 검증 (zod)            → 실패 400 { error, code: "INVALID_INPUT" }
 2. 인증 requireApiUserId()    → 실패 401 { error: "로그인이 필요합니다." }
-3. 범위 workspaceIdsForUser() → 대상이 범위 밖이면 404
+3. 범위: 원본·쓰기는 workspaceIdsForUser(), 지식 읽기는 knowledgeReadAccess() → 대상이 범위 밖이면 404
 4. lib/* 서비스 호출
 5. NextResponse.json(결과)
 ```
