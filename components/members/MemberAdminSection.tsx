@@ -8,11 +8,17 @@ import { canDisconnectAgent, ROLE_LABEL, type SiteRole } from "@/lib/members/rol
 type Member = { id: string; email: string; name: string | null; status: string; siteRole: SiteRole };
 type Invite = { id: string; email: string; siteRole: SiteRole; expiresAt: string };
 type Me = { siteRole: SiteRole };
+type Usage = { userId: string; connected: boolean; connectionCount: number; knowledgeCount: number; pendingShareCount: number; lastActivityAt: string | null };
 
 const STATUS_LABEL: Record<string, string> = { active: "사용 중", suspended: "중지" };
 
+function activityLabel(value: string | null) {
+  return value ? new Date(value).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", dateStyle: "medium", timeStyle: "short" }) : "아직 활동 없음";
+}
+
 export function MemberAdminSection() {
   const [members, setMembers] = useState<Member[]>([]);
+  const [usage, setUsage] = useState<Usage[]>([]);
   const [invites, setInvites] = useState<Invite[]>([]);
   const [me, setMe] = useState<Me | null>(null);
   const [email, setEmail] = useState("");
@@ -29,23 +35,26 @@ export function MemberAdminSection() {
 
   async function load() {
     setLoading(true);
-    const [listResponse, meResponse] = await Promise.all([
+    const [listResponse, meResponse, usageResponse] = await Promise.all([
       fetch("/api/members", { cache: "no-store" }),
       fetch("/api/members/me", { cache: "no-store" }),
+      fetch("/api/members/usage", { cache: "no-store" }),
     ]);
-    if (listResponse.status === 403) {
+    if (listResponse.status === 403 || usageResponse.status === 403) {
       setDenied(true);
       setLoading(false);
       return;
     }
-    if (!listResponse.ok || !meResponse.ok) {
+    if (!listResponse.ok || !meResponse.ok || !usageResponse.ok) {
       notice.error("구성원 목록을 불러오지 못했습니다.");
       setLoading(false);
       return;
     }
     const list = (await listResponse.json()) as { members: Member[]; invites: Invite[] };
     const mine = (await meResponse.json()) as Me;
+    const usageBody = (await usageResponse.json()) as { usage: Usage[] };
     setMembers(list.members);
+    setUsage(usageBody.usage);
     setInvites(list.invites);
     setMe(mine);
     setDenied(false);
@@ -88,7 +97,10 @@ export function MemberAdminSection() {
   }
 
   if (loading) return <p className="text-sm text-[var(--cw-muted)]">구성원 목록을 불러오는 중입니다.</p>;
-  if (denied) return <p className="border border-[var(--cw-border)] bg-[var(--cw-panel)] p-5 text-sm">구성원 관리는 대표와 관리자만 할 수 있습니다.</p>;
+  if (denied) return <p className="border border-[var(--cw-border)] bg-[var(--cw-panel)] p-5 text-sm">구성원 관리와 이용 현황은 대표와 관리자만 볼 수 있습니다.</p>;
+
+  const usageByUser = new Map(usage.map((item) => [item.userId, item]));
+  const staffMembers = members.filter((member) => member.siteRole === "staff");
 
   return (
     <div className="space-y-8">
@@ -109,6 +121,29 @@ export function MemberAdminSection() {
             {invites.map((inviteItem) => <li key={inviteItem.id}>{inviteItem.email} · {ROLE_LABEL[inviteItem.siteRole]} · 대기 중</li>)}
           </ul>
         ) : <p className="mt-4 text-sm text-[var(--cw-muted)]">대기 중인 초대가 없습니다.</p>}
+      </section>
+
+      <section className="border border-[var(--cw-border)] bg-[var(--cw-panel)] p-5">
+        <h2 className="font-serif text-2xl">직원 이용 현황</h2>
+        <p className="mt-2 text-sm text-[var(--cw-body)]">연결 상태, 지식 수, 승인 대기 건수, 최근 활동만 보여 줍니다. 지식 내용은 지식 화면에서 공개 범위에 따라 봅니다.</p>
+        {staffMembers.length ? (
+          <ul className="mt-4 space-y-3">
+            {staffMembers.map((member) => {
+              const item = usageByUser.get(member.id);
+              return (
+                <li key={member.id} className="border border-[var(--cw-border)] bg-[var(--cw-paper)] p-4">
+                  <p className="font-semibold">{member.name || member.email}</p>
+                  <dl className="mt-3 grid gap-2 text-sm text-[var(--cw-body)] sm:grid-cols-2">
+                    <div><dt className="text-[var(--cw-muted)]">에이전트 연결</dt><dd>{item?.connected ? `연결됨 · ${item.connectionCount}개` : "연결 없음"}</dd></div>
+                    <div><dt className="text-[var(--cw-muted)]">지식 수</dt><dd>{item?.knowledgeCount ?? 0}건</dd></div>
+                    <div><dt className="text-[var(--cw-muted)]">승인 대기</dt><dd>{item?.pendingShareCount ?? 0}건</dd></div>
+                    <div><dt className="text-[var(--cw-muted)]">최근 활동</dt><dd>{activityLabel(item?.lastActivityAt ?? null)}</dd></div>
+                  </dl>
+                </li>
+              );
+            })}
+          </ul>
+        ) : <p className="mt-4 text-sm text-[var(--cw-muted)]">아직 직원이 없습니다.</p>}
       </section>
 
       <section className="space-y-3">

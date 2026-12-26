@@ -16,4 +16,8 @@ describe("사이트 이름 설정", () => {
     expect(brand.seoTitle.startsWith("초록 기록")).toBe(true);
     expect(brand.seoTitle).not.toBe("Clipwise");
   });
+
+  it("로고가 없으면 로고 주소를 비운다", () => {
+    expect(readSiteBrand({ NEXT_PUBLIC_BRAND_NAME: "초록 기록" }).logoUrl).toBeNull();
+  });
 });

@@ -57,7 +57,10 @@ export default async function BlogPostPage({
     <main className="min-h-screen bg-[var(--cw-paper)] text-[var(--cw-ink)]">
       <header className="border-b border-[var(--cw-border)] bg-[var(--cw-paper)]/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5 md:px-8">
-          <Link href="/" className="flex items-center gap-2 text-sm font-semibold tracking-[0.12em] text-[var(--cw-ink)]"><span className="grid h-8 w-8 place-items-center rounded-full bg-[var(--cw-accent)] text-white">{brand.brandName.slice(0, 1)}</span>{brand.brandName}</Link>
+          <Link href="/" className="flex items-center gap-2 text-sm font-semibold tracking-[0.12em] text-[var(--cw-ink)]">{brand.logoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={brand.logoUrl} alt="" className="h-8 w-8 rounded-full object-cover" />
+          ) : null}{brand.brandName}</Link>
           <div className="flex items-center gap-3"><div className="hidden sm:block"><CwAuthNav /></div><CwThemeToggle /><CwMobileNav /></div>
         </div>
       </header>

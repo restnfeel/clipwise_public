@@ -6,7 +6,7 @@ import { supabaseAdmin } from "@/lib/supabase";
 
 const schema = z.object({
   brandName: z.string().trim().max(40),
-  // 빈 값(null)이면 기본 로고. SVG 는 받지 않는다.
+  // 빈 값(null)이면 로고 없이 이름만 보여 준다. SVG 는 받지 않는다.
   logoDataUrl: z.string().max(300000).regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/).nullable().optional(),
 });
 
