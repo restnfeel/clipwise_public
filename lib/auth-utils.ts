@@ -4,32 +4,31 @@ import { supabaseAdmin } from "@/lib/supabase";
 
 /**
  * 세션에서 사용자 ID를 가져와 Supabase의 UUID를 반환합니다.
- * Dev Bridge 컨텍스트가 있으면 세션 대신 브리지 사용자 UUID를 반환합니다.
- * @returns 사용자 UUID 또는 null
+ * 중지·탈퇴 계정은 로그인된 것으로 보지 않습니다.
  */
 export async function getUserIdFromSession(): Promise<string | null> {
   const session = await getServerSession(authOptions);
-  
+
   if (!session?.user?.id) {
     return null;
   }
 
   const userId = session.user.id;
   const provider = session.provider || "google";
-  
+
   let query = supabaseAdmin
     .from("users")
-    .select("id");
-  
+    .select("id,status");
+
   if (provider === "google") {
     query = query.eq("google_id", userId);
   } else {
     query = query.eq("kakao_id", userId);
   }
-  
-  const { data: user } = await query.single();
 
-  return user?.id || null;
+  const { data: user } = await query.maybeSingle();
+  if (!user?.id || user.status !== "active") return null;
+  return user.id;
 }
 
 /**
@@ -41,7 +40,7 @@ export async function validateSession(): Promise<{
   session: Awaited<ReturnType<typeof getServerSession>>;
 }> {
   const session = await getServerSession(authOptions);
-  
+
   if (!session?.user?.id) {
     return { isValid: false, userId: null, session: null };
   }
@@ -54,4 +53,3 @@ export async function validateSession(): Promise<{
     session,
   };
 }
-

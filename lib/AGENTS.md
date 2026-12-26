@@ -8,6 +8,8 @@
 |---|---|
 | `supabase.ts` | 서버 전용 Supabase 클라이언트(service role) |
 | `auth-options.ts`, `auth-utils.ts`, `auth/` | next-auth 설정, 세션 → 사용자 id, 페이지·API 인증 가드 |
+| `members/` | 대표·관리자·직원 역할, 초대 수락, 중지, 업무 인계 |
+| `mail/` | Resend 초대 메일. 키가 없으면 보내지 않고 꺼진 상태를 돌려준다 |
 | `connector/workspace-scope.ts` | 사용자 → 개인 workspace 결정·생성 |
 | `workspace/` | workspace 설정·표시·역할 상수 |
 | `sot/` | 원본(외부 소스) 공통 계약, 공급자 목록, 자격 증명 암호화 저장, 원본 문서 원장 |

@@ -25,7 +25,7 @@ export default async function TermsPage() {
         <section>
           <h2 className="font-semibold text-[var(--cw-ink)]">3. 로그인</h2>
           <p>
-            {`Google 계정으로 로그인합니다.${legal.kakaoEnabled ? " 운영자가 카카오 로그인을 켜 두었으면 카카오 계정으로도 로그인할 수 있습니다." : ""} 허용 이메일을 정해 둔 경우, 그 목록에 있는 계정만 들어올 수 있습니다.`}
+            Google 계정으로만 로그인합니다. 처음 설치한 사람은 첫 대표가 되고, 그다음부터는 초대를 받은 사람만 들어올 수 있습니다. 중지된 계정은 로그인할 수 없습니다.
           </p>
         </section>
         <section>

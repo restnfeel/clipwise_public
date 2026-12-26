@@ -20,6 +20,8 @@ export async function verifyMcpAccessKey(request: Request) {
   if (!key) return null;
   const { data } = await supabaseAdmin.from("cw_mcp_access_keys").select("id, user_id").eq("key_hash", hashMcpAccessKey(key)).is("revoked_at", null).maybeSingle();
   if (!data) return null;
+  const { data: user } = await supabaseAdmin.from("users").select("status").eq("id", data.user_id).maybeSingle();
+  if (user?.status !== "active") return null;
   void supabaseAdmin.from("cw_mcp_access_keys").update({ last_used_at: new Date().toISOString() }).eq("id", data.id);
   return { keyId: data.id as string, userId: data.user_id as string };
 }

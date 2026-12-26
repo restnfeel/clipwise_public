@@ -62,6 +62,8 @@ export async function verifyMcpAccessToken(token: string): Promise<McpPrincipal 
   const { data } = await supabaseAdmin.from("cw_mcp_sessions").select("id, user_id, client_id, resource, scopes").eq("access_token_hash", hashMcpSecret(token)).is("revoked_at", null).gt("access_expires_at", new Date().toISOString()).maybeSingle();
   if (!data) return null;
   const row = data as unknown as SessionRow;
+  const { data: user } = await supabaseAdmin.from("users").select("status").eq("id", row.user_id).maybeSingle();
+  if (user?.status !== "active") return null;
   void supabaseAdmin.from("cw_mcp_sessions").update({ last_used_at: new Date().toISOString() }).eq("id", row.id);
   return { sessionId: row.id, userId: row.user_id, clientId: row.client_id, resource: row.resource, scopes: scopes(row.scopes) };
 }
@@ -73,7 +75,10 @@ export async function rotateMcpRefreshToken(clientId: string, refreshToken: stri
   const { data, error } = await supabaseAdmin.rpc("rotate_cw_mcp_refresh_token", { p_client_id: clientId, p_refresh_hash: hashMcpSecret(refreshToken), p_access_hash: hashMcpSecret(accessToken), p_next_refresh_hash: hashMcpSecret(nextRefreshToken), p_access_expires_at: new Date(Date.now() + expiresIn * 1_000).toISOString(), p_refresh_expires_at: new Date(Date.now() + 30 * 24 * 60 * 60_000).toISOString() });
   if (error) throw new Error("MCP refresh token 회전에 실패했습니다.");
   const row = ((data as unknown as SessionRow[] | null) ?? [])[0];
-  return row ? { accessToken, refreshToken: nextRefreshToken, expiresIn, scopes: scopes(row.scopes) } : null;
+  if (!row) return null;
+  const { data: user } = await supabaseAdmin.from("users").select("status").eq("id", row.user_id).maybeSingle();
+  if (user?.status !== "active") return null;
+  return { accessToken, refreshToken: nextRefreshToken, expiresIn, scopes: scopes(row.scopes) };
 }
 
 export async function revokeMcpToken(token: string) {

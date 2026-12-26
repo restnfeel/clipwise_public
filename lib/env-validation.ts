@@ -26,6 +26,8 @@ const RECOMMENDED_ENV_KEYS = [
   "NEXT_PUBLIC_OPERATOR_NAME",
   "NEXT_PUBLIC_OPERATOR_CONTACT",
   "NEXT_PUBLIC_POLICY_EFFECTIVE_DATE",
+  "RESEND_API_KEY",
+  "RESEND_FROM_EMAIL",
 ] as const;
 
 function isSet(name: string): boolean {

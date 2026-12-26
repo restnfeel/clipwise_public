@@ -1,25 +1,22 @@
-// 라우팅 가드 헬퍼 함수
-
-import { redirect } from 'next/navigation';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth-options';
+import { redirect } from "next/navigation";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth-options";
+import { getUserIdFromSession } from "@/lib/auth-utils";
 
 /**
- * 사용자 유형 확인 (app_role 우선, user_type/role fallback — 사이드바 메뉴와 동일 기준)
- */
-/**
- * 인증 필요 가드
+ * 인증 필요 가드. 세션이 있어도 중지·탈퇴 계정은 관리 화면에 들어가지 못한다.
  */
 export async function requireAuth() {
   const session = await getServerSession(authOptions);
 
   if (!session) {
-    redirect('/login');
+    redirect("/login");
+  }
+
+  const userId = await getUserIdFromSession();
+  if (!userId) {
+    redirect("/login?reason=blocked");
   }
 
   return session;
 }
-
-/**
- * 특정 사용자 유형 필요 가드
- */

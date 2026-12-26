@@ -54,8 +54,9 @@ async function resolveClipwiseUserId(session: { user?: { id?: string } } | null)
   const userId = session?.user?.id?.trim();
   if (!userId) return null;
   const column = provider === "google" ? "google_id" : "kakao_id";
-  const { data } = await supabaseAdmin.from("users").select("id").eq(column, userId).maybeSingle();
-  return (data as { id?: string } | null)?.id ?? null;
+  const { data } = await supabaseAdmin.from("users").select("id,status").eq(column, userId).maybeSingle();
+  if (!data || (data as { status?: string }).status !== "active") return null;
+  return (data as { id?: string }).id ?? null;
 }
 
 async function resolveAuthorizedUserId(req: NextRequest) {

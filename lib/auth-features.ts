@@ -1,2 +1,2 @@
-/** MCP Claude 연결에서 Kakao의 VPN 판정이 발생할 때 사용할 대체 로그인 */
+/** 마이홈 로그인은 Google만 쓴다. */
 export const GOOGLE_LOGIN_ENABLED = true;

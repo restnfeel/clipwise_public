@@ -39,6 +39,14 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const { data: roleRow } = await supabaseAdmin.from("users").select("site_role,status").eq("id", user.id).maybeSingle();
+    if (roleRow?.site_role === "representative" && roleRow.status === "active") {
+      const { count } = await supabaseAdmin.from("users").select("id", { count: "exact", head: true }).eq("status", "active").eq("site_role", "representative");
+      if ((count ?? 0) <= 1) {
+        return NextResponse.json({ error: "마지막 대표는 탈퇴할 수 없습니다." }, { status: 409 });
+      }
+    }
+
     // 탈퇴 히스토리 저장
     const { error: historyError } = await supabaseAdmin
       .from("user_withdrawal_history")

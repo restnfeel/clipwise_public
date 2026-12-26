@@ -27,8 +27,8 @@ export const getSiteBrand = cache(async () => {
   return loadSiteBrand();
 });
 
-/** 사이트 주인은 가장 먼저 가입한 사용자다. */
+/** 사이트 설정은 대표만 바꾼다. */
 export async function isSiteOwner(userId: string): Promise<boolean> {
-  const { data } = await supabaseAdmin.from("users").select("id").eq("status", "active").order("created_at", { ascending: true }).limit(1).maybeSingle();
-  return data?.id === userId;
+  const { data } = await supabaseAdmin.from("users").select("id,site_role,status").eq("id", userId).maybeSingle();
+  return data?.status === "active" && data?.site_role === "representative";
 }

@@ -1,6 +1,6 @@
 # Clipwise (공개 설치판)
 
-내 서버와 내 Supabase에 직접 설치해서 쓰는 **개인 지식 관리 웹앱**입니다.
+내 서버와 내 Supabase에 직접 설치해서 쓰는 **마이홈 지식 관리 웹앱**입니다.
 음성 기록 같은 원본을 모아 지식 카드로 정리하고, 원하는 글은 공개 아카이브로 게시하고, Claude 같은 AI 에이전트가 MCP로 내 지식을 읽고 쓸 수 있게 해 줍니다.
 
 > 데이터는 설치한 사람의 DB에만 저장됩니다. 외부 서비스로 무언가를 보내는 동작은 사람이 승인했을 때만 실행됩니다.
@@ -14,16 +14,20 @@
 | 지식 아카이브 | 게시한 지식을 로그인 없이 볼 수 있는 공개 페이지로 보여 줍니다 |
 | MCP | AI 에이전트 연결용 인증키를 발급·폐기합니다 |
 | 에이전트 활동 | AI 에이전트가 무엇을 했는지 기록을 확인합니다 |
+| 구성원 | 대표와 관리자가 초대, 역할, 계정 중지를 관리합니다 |
 | 내 정보 | 프로필 확인, 회원 탈퇴 |
 
-- 로그인한 사람은 모두 자기 개인 공간(workspace)의 주인이며, 자기 데이터만 보입니다.
-- 관리자 기능은 없습니다.
+- 로그인은 Google만 사용합니다. 처음 설치한 사람이 첫 대표가 됩니다.
+- 이후에는 초대를 받은 사람만 들어오며, 역할은 대표·관리자·직원입니다.
+- 대표와 관리자는 구성원 화면에서 초대하고 계정을 중지할 수 있습니다. 역할 변경은 대표만 합니다.
+- 각 구성원은 자기 개인 공간(workspace)의 데이터를 봅니다. 중지된 계정은 웹과 에이전트 접근이 함께 막힙니다.
 
 ## 준비물
 
 - Node.js 18 이상, Yarn
 - [Supabase](https://supabase.com) 프로젝트 1개 (무료 플랜 가능)
 - Google 로그인용 OAuth 클라이언트 ([Google Cloud Console](https://console.cloud.google.com/apis/credentials))
+- 초대 메일용 [Resend](https://resend.com) 계정 (없으면 초대는 저장되지만 메일은 나가지 않습니다)
 
 ## 설치 방법
 
@@ -57,9 +61,9 @@ Google OAuth의 리디렉트 URI에는 `{NEXTAUTH_URL}/api/auth/callback/google`
 
 ### 3. 데이터베이스 만들기
 
-Supabase 대시보드의 **SQL Editor**에서 [`supabase/migrations/0001_clipwise_public_init.sql`](./supabase/migrations/0001_clipwise_public_init.sql) 내용을 붙여 넣고 한 번 실행합니다.
+Supabase 대시보드의 **SQL Editor**에서 `supabase/migrations/` 파일을 번호 순서대로 실행합니다.
 
-앱을 먼저 켰다면 `/setup` 화면에서 SQL을 복사할 수 있고, 테이블이 다 만들어졌는지도 확인할 수 있습니다.
+앱을 먼저 켰다면 `/setup` 화면에서 이어 붙인 SQL을 복사할 수 있고, 테이블·Google·메일·첫 대표 준비 상태도 확인할 수 있습니다.
 
 ### 4. 실행
 
@@ -82,8 +86,7 @@ yarn start
 
 | 변수 | 켜지는 기능 |
 |---|---|
-| `KAKAO_CLIENT_ID`, `KAKAO_CLIENT_SECRET` | 카카오 로그인 버튼 |
-| `ALLOWED_EMAILS` | 쉼표로 적은 이메일만 로그인 허용 (비우면 누구나) |
+| `RESEND_API_KEY`, `RESEND_FROM_EMAIL` | 초대 메일 발송. 비우면 초대만 저장하고 메일은 보내지 않음 |
 | `OPENROUTER_API_KEY` (+ `OPENROUTER_MODEL`) | AI 자동 정리 (우선 사용) |
 | `OPENAI_API_KEY` (+ `OPENAI_MODEL`, `OPENAI_BASE_URL`) | AI 자동 정리 (OpenAI 규격 호환 서버) |
 | `NEXT_PUBLIC_APP_URL` | 공개 주소 (검색엔진용 주소, 사이트맵) |

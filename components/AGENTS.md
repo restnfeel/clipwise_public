@@ -12,6 +12,7 @@
 | `knowledge/` | 지식함 화면 |
 | `blog/` | 공개 아카이브 화면 |
 | `dashboard/` | 대시보드 하위 기능 섹션 (원본 연결, MCP 토큰, 에이전트 활동) |
+| `members/` | 구성원 초대·역할·중지 화면 |
 | `sot/` | 원본 연결·원본 문서 목록 |
 | `landing/` | 홈 화면 |
 | `Providers.tsx` | 세션, 브랜드, 알림 레이어 등 루트 Provider |

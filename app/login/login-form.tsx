@@ -9,13 +9,25 @@ import { ArrowLeft, LogIn, Sparkles } from "lucide-react";
 import { GOOGLE_LOGIN_ENABLED } from "@/lib/auth-features";
 import { useCwBranding } from "@/components/cw/CwBrandingProvider";
 
-function LoginContent({ kakaoEnabled, devLoginEnabled }: { kakaoEnabled: boolean; devLoginEnabled: boolean }) {
+const REASON_TEXT: Record<string, string> = {
+  "not-invited": "초대를 받은 계정만 들어올 수 있습니다.",
+  "invite-expired": "초대 기한이 지났습니다. 대표나 관리자에게 다시 초대를 요청해 주세요.",
+  suspended: "이 계정은 중지되어 들어올 수 없습니다.",
+  deleted: "탈퇴한 계정은 다시 로그인할 수 없습니다.",
+  blocked: "이 계정으로는 관리 화면을 열 수 없습니다.",
+  "wrong-provider": "Google 계정으로만 로그인할 수 있습니다.",
+  "no-email": "Google 계정에 이메일이 있어야 로그인할 수 있습니다.",
+};
+
+function LoginContent({ devLoginEnabled }: { devLoginEnabled: boolean }) {
   const { status } = useSession();
   const router = useRouter();
   const searchParams = useSearchParams();
   const branding = useCwBranding();
   const requestedCallbackUrl = searchParams.get("callbackUrl");
   const callbackUrl = requestedCallbackUrl && requestedCallbackUrl !== "/" ? requestedCallbackUrl : "/dashboard";
+  const reason = searchParams.get("reason") || searchParams.get("error");
+  const reasonText = reason ? REASON_TEXT[reason] || "로그인하지 못했습니다. 초대를 받은 Google 계정인지 확인해 주세요." : null;
   useEffect(() => { if (status === "authenticated") router.replace(callbackUrl); }, [status, router, callbackUrl]);
   return (
     <main className="min-h-screen bg-[var(--cw-paper)] px-5 py-8 text-[var(--cw-ink)] md:px-10">
@@ -30,24 +42,22 @@ function LoginContent({ kakaoEnabled, devLoginEnabled }: { kakaoEnabled: boolean
         <section className="hidden lg:block">
           <p className="text-xs font-bold tracking-[0.22em] text-[var(--cw-accent)]">{branding.brandName}</p>
           <h1 className="mt-6 max-w-xl text-6xl font-bold leading-[1.06] tracking-[-.04em]">로그인하고,<br /><span className="text-[var(--cw-accent)]">내 지식 공간</span>을 열어보세요.</h1>
-          <p className="mt-7 max-w-lg text-lg leading-8 text-[var(--cw-body)]">로그인하면 원본 모으기, 지식함, 에이전트 연결 화면을 사용할 수 있습니다.</p>
+          <p className="mt-7 max-w-lg text-lg leading-8 text-[var(--cw-body)]">처음 설치한 사람은 첫 대표가 되고, 그다음부터는 초대를 받은 사람만 들어옵니다.</p>
         </section>
         <section className="border border-[var(--cw-border)] bg-[var(--cw-panel)] p-7 shadow-sm md:p-9">
           <p className="text-xs font-bold tracking-[0.2em] text-[var(--cw-accent)]">로그인</p>
-          <h2 className="mt-4 font-serif text-3xl">로그인하고 시작하기</h2>
-          <p className="mt-3 text-sm leading-6 text-[var(--cw-body)]">로그인 후 대시보드, Tiro 노트, 지식함, MCP 연결 화면을 사용할 수 있습니다.</p>
+          <h2 className="mt-4 font-serif text-3xl">Google로 시작하기</h2>
+          <p className="mt-3 text-sm leading-6 text-[var(--cw-body)]">로그인은 Google 계정만 사용합니다. 역할에 맞는 관리 화면이 열립니다.</p>
+          {reasonText ? <p className="mt-4 border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">{reasonText}</p> : null}
           <div className="mt-8 space-y-3">
             {devLoginEnabled ? (
               <button type="button" onClick={() => signIn("dev", { callbackUrl })} disabled={status === "loading"} className="flex min-h-12 w-full items-center justify-center gap-3 rounded-lg bg-[var(--cw-accent)] px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"><LogIn className="h-5 w-5" />테스트 계정으로 로그인</button>
-            ) : null}
-            {kakaoEnabled ? (
-              <button type="button" onClick={() => signIn("kakao", { callbackUrl })} disabled={status === "loading"} className="flex min-h-12 w-full items-center justify-center gap-3 rounded-lg bg-[#FEE500] px-5 py-3 text-sm font-semibold text-[#191919] transition hover:bg-[#FADA0A] disabled:opacity-50"><LogIn className="h-5 w-5" />{status === "loading" ? "처리 중..." : "카카오로 로그인"}</button>
             ) : null}
             {GOOGLE_LOGIN_ENABLED && (
               <button type="button" onClick={() => signIn("google", { callbackUrl })} disabled={status === "loading"} className="flex min-h-12 w-full items-center justify-center gap-3 rounded-lg border border-[var(--cw-border)] bg-white px-5 py-3 text-sm font-semibold text-[var(--cw-ink)] transition hover:border-[var(--cw-ink)] disabled:opacity-50"><GoogleIcon />Google로 로그인</button>
             )}
           </div>
-          {!GOOGLE_LOGIN_ENABLED && !kakaoEnabled ? <p className="mt-4 text-center text-xs text-[var(--cw-muted)]">지금 사용할 수 있는 로그인 방법이 없습니다.</p> : null}
+          {!GOOGLE_LOGIN_ENABLED ? <p className="mt-4 text-center text-xs text-[var(--cw-muted)]">지금 사용할 수 있는 로그인 방법이 없습니다.</p> : null}
           <p className="mt-7 text-center text-xs leading-5 text-[var(--cw-muted)]">로그인 시 <Link href="/terms" className="underline underline-offset-2">서비스 이용약관</Link> 및 <Link href="/privacy" className="underline underline-offset-2">개인정보처리방침</Link>에 동의하게 됩니다.</p>
         </section>
       </div>
@@ -66,10 +76,10 @@ function GoogleIcon() {
   );
 }
 
-export function LoginForm({ kakaoEnabled, devLoginEnabled }: { kakaoEnabled: boolean; devLoginEnabled: boolean }) {
+export function LoginForm({ devLoginEnabled }: { devLoginEnabled: boolean }) {
   return (
     <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[var(--cw-paper)]"><div className="h-7 w-7 animate-spin rounded-full border-2 border-[var(--cw-border)] border-t-[var(--cw-accent)]" /></div>}>
-      <LoginContent kakaoEnabled={kakaoEnabled} devLoginEnabled={devLoginEnabled} />
+      <LoginContent devLoginEnabled={devLoginEnabled} />
     </Suspense>
   );
 }

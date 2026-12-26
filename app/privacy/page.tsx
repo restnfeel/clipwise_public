@@ -29,7 +29,7 @@ export default async function PrivacyPage() {
           <h2 className="font-semibold text-[var(--cw-ink)]">3. 외부로 나가는 경우</h2>
           <ul className="list-disc space-y-2 pl-6">
             <li>Google 로그인을 쓰면 로그인에 필요한 정보가 Google과 오갑니다.</li>
-            {legal.kakaoEnabled ? <li>카카오 로그인을 쓰면 로그인에 필요한 정보가 카카오와 오갑니다.</li> : null}
+            {legal.resendEnabled ? <li>구성원을 초대하면 초대 메일을 보내기 위해 이메일 주소가 메일 발송 서비스로 전달됩니다.</li> : null}
             <li>Tiro를 연결하고 동기화하면, 저장한 키로 Tiro에서 노트를 가져옵니다.</li>
             {legal.aiEnabled ? <li>AI 자동 정리를 실행하면 해당 지식의 제목, 요약, 본문 일부와 분류 이름이 설정된 AI 서비스로 전송됩니다.</li> : <li>AI 키가 없으면 지식 내용을 AI 서비스로 보내지 않습니다.</li>}
             {legal.analyticsEnabled ? <li>방문 통계를 켜 두었으면 Google Analytics가 방문 기록을 수집할 수 있습니다.</li> : null}
@@ -50,7 +50,7 @@ export default async function PrivacyPage() {
             <li>탈퇴 뒤에도 남는 탈퇴 기록과 지식 공간 내용을 얼마나 둘지</li>
             <li>데이터베이스와 서버를 어디에 두는지</li>
             <li>공개한 글에 다른 사람 정보가 들어 있지 않은지</li>
-            {legal.kakaoEnabled ? <li>카카오 로그인 사용 여부</li> : null}
+            {legal.resendEnabled ? <li>초대 메일 발송 서비스 사용 여부</li> : null}
             {legal.aiEnabled ? <li>AI 서비스에 지식 내용이 전달되는 것에 대한 안내</li> : null}
             {legal.analyticsEnabled ? <li>방문 통계 사용 여부</li> : null}
           </ul>
