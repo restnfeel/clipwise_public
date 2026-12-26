@@ -25,13 +25,15 @@ describe("설치용 초기화 SQL", () => {
       "supabase/migrations/0003_home.sql",
       "supabase/migrations/0004_members.sql",
       "supabase/migrations/0005_work_knowledge.sql",
+      "supabase/migrations/0006_company_knowledge.sql",
     ]);
     const sql = await readSetupSql(ROOT);
     expect(sql).not.toBe(SETUP_SQL_MISSING_MESSAGE);
     expect(sql).toContain("create table if not exists");
     expect(sql).toContain("cw_member_invites");
     expect(sql).toContain("knowledge_scope");
-    expect(sql.indexOf("0001_clipwise_public_init.sql")).toBeLessThan(sql.indexOf("0005_work_knowledge.sql"));
+    expect(sql).toContain("cw_knowledge_share_requests");
+    expect(sql.indexOf("0001_clipwise_public_init.sql")).toBeLessThan(sql.indexOf("0006_company_knowledge.sql"));
   });
 
   it("파일이 없으면 한국어 안내 문장을 돌려준다", async () => {

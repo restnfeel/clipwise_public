@@ -6,6 +6,7 @@ import { archiveStatusFor } from "@/lib/knowledge/archive/archive-server";
 import { knowledgeReadAccess } from "@/lib/knowledge/knowledge-access";
 import { attachKnowledgeAuthors, createWorkKnowledge, KnowledgeWriteError } from "@/lib/knowledge/knowledge-write";
 import { knowledgeSourceLabel, searchKnowledgeResult } from "@/lib/knowledge/work-knowledge";
+import { presentKnowledgeForViewer } from "@/lib/knowledge/share-knowledge-rules";
 
 export async function GET(request: NextRequest) {
   const auth = await requireApiUserId(); if (isApiAuthError(auth)) return auth.error;
@@ -23,11 +24,13 @@ export async function GET(request: NextRequest) {
       categoryId: category === "none" || (category && /^[0-9a-f-]{36}$/i.test(category)) ? category : undefined,
       tag: params.get("tag") || undefined,
     }), access.canViewStaff);
-    const archive = await archiveStatusFor(items.map((item) => String(item.id)));
-    const mapped = items.map((item) => ({
+    const viewed = presentKnowledgeForViewer(items, { userId: auth.userId, canViewStaff: access.canViewStaff, ownWorkspaceIds: access.ownWorkspaceIds });
+    const archive = await archiveStatusFor(viewed.map((item) => String(item.id)));
+    const mapped = viewed.map((item) => ({
       ...item,
       sourceLabel: knowledgeSourceLabel(typeof item.source_system === "string" ? item.source_system : null),
       archive: archive.get(String(item.id)) || null,
+      owned: typeof item.workspace_id === "string" && access.ownWorkspaceIds.includes(item.workspace_id),
     }));
     const search = searchKnowledgeResult(query, mapped);
     return NextResponse.json({ items: mapped, message: "message" in search ? search.message : undefined });

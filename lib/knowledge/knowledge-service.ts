@@ -54,7 +54,7 @@ async function queryKnowledgeItems(options: { workspaceIds: string[]; query?: st
   const build = (select: string, withHub: boolean) => {
     let request = supabaseAdmin.from("cw_knowledge_items").select(select).order("updated_at", { ascending: false }).limit(limit);
     request = options.companyOnly ? request.eq("knowledge_scope", "company") : request.in("workspace_id", options.workspaceIds);
-    if (options.query?.trim()) { const q = options.query.trim().replace(/[\\%_]/g, "\\$&"); request = request.or(`title.ilike.%${q}%,summary.ilike.%${q}%,body.ilike.%${q}%`); }
+    if (options.query?.trim()) { const q = options.query.trim().replace(/[\\%_]/g, "\\$&"); request = options.companyOnly ? request.or(`company_title.ilike.%${q}%,company_summary.ilike.%${q}%,company_body.ilike.%${q}%`) : request.or(`title.ilike.%${q}%,summary.ilike.%${q}%,body.ilike.%${q}%`); }
     if (options.status) request = request.eq("status", options.status);
     if (options.readableOnly) request = request.in("status", ["reviewed", "published"]);
     if (options.tag?.trim()) request = request.contains("topics", [options.tag.trim()]);

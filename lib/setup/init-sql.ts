@@ -10,6 +10,7 @@ export const SETUP_SQL_FILES = [
   "supabase/migrations/0003_home.sql",
   "supabase/migrations/0004_members.sql",
   "supabase/migrations/0005_work_knowledge.sql",
+  "supabase/migrations/0006_company_knowledge.sql",
 ] as const;
 
 export const SETUP_SQL_MISSING_MESSAGE =

@@ -7,6 +7,7 @@ import { listKnowledgeItems } from "@/lib/knowledge/knowledge-service";
 import { knowledgeReadAccess } from "@/lib/knowledge/knowledge-access";
 import { attachKnowledgeAuthors, createWorkKnowledge, KnowledgeWriteError } from "@/lib/knowledge/knowledge-write";
 import { searchKnowledgeResult } from "@/lib/knowledge/work-knowledge";
+import { presentKnowledgeForViewer } from "@/lib/knowledge/share-knowledge-rules";
 import { applyMcpCors, mcpCorsPreflight, mcpResourceForRequest, mcpWwwAuthenticate } from "@/lib/mcp/mcp-http";
 import { bearerToken } from "@/lib/mcp/mcp-oauth";
 import { verifyMcpAccessToken } from "@/lib/mcp/mcp-oauth-store";
@@ -15,7 +16,7 @@ import { loadSiteBrand } from "@/lib/branding/site-settings";
 
 export const maxDuration = 60;
 function result(value: unknown, isError = false) { return { isError, content: [{ type: "text" as const, text: JSON.stringify(value) }] }; }
-async function createServer(principal: { userId: string; workspaceIds: string[]; knowledgeWorkspaceIds: string[]; canViewStaff: boolean; scopes: string[] }) {
+async function createServer(principal: { userId: string; workspaceIds: string[]; knowledgeWorkspaceIds: string[]; ownWorkspaceIds: string[]; canViewStaff: boolean; scopes: string[] }) {
   const server = new McpServer({ name: (await loadSiteBrand()).brandName, version: "1.0.0" });
   const workspaceIds = principal.workspaceIds;
   server.registerTool("tiro_context", { title: "Tiro 노트 조회", description: "본인 workspace의 Tiro 노트를 조회합니다.", inputSchema: { limit: z.number().int().min(1).max(50).optional() } }, async ({ limit }) => result({ resource: "tiro", notes: await listStoredTiroNotes({ limit: limit || 10, workspaceIds }) }));
@@ -28,7 +29,7 @@ async function createServer(principal: { userId: string; workspaceIds: string[];
     return result({ resource: "tiro", sync: await syncTiroNotes({ workspaceId, userId: principal.userId }) });
   });
   server.registerTool("knowledge_search", { title: "지식 검색", description: "내 업무 지식과 회사 지식을 검색합니다. 초안도 작성자 본인은 찾을 수 있습니다. 없으면 없다고 답합니다.", inputSchema: { query: z.string().min(1).max(2000), limit: z.number().int().min(1).max(50).optional() } }, async ({ query, limit }) => {
-    const items = await attachKnowledgeAuthors(await listKnowledgeItems({ workspaceIds: principal.knowledgeWorkspaceIds, includeCompany: true, query, limit: limit || 20 }), principal.canViewStaff);
+    const items = presentKnowledgeForViewer(await attachKnowledgeAuthors(await listKnowledgeItems({ workspaceIds: principal.knowledgeWorkspaceIds, includeCompany: true, query, limit: limit || 20 }), principal.canViewStaff), { userId: principal.userId, canViewStaff: principal.canViewStaff, ownWorkspaceIds: principal.ownWorkspaceIds });
     return result({ resource: "knowledge", ...searchKnowledgeResult(query, items) });
   });
   server.registerTool("knowledge_apply", { title: "지식 draft 저장", description: "승인된 지식 draft를 본인 업무 지식에 저장합니다. 작성자가 확인하기 전에는 초안입니다.", inputSchema: { approved: z.boolean(), title: z.string().min(1).max(300), body: z.string().min(1), summary: z.string().max(5000).optional(), acknowledgeSecret: z.boolean().optional() } }, async ({ approved, title, body, summary, acknowledgeSecret }) => {
@@ -53,7 +54,7 @@ async function handle(request: NextRequest) {
   const knowledgeAccess = await knowledgeReadAccess(principal.userId);
   if (!workspaceIds.length || !principal.scopes.includes("mcp:read")) return applyMcpCors(Response.json({ error: "unauthorized" }, { status: 401 }));
   const transport = new WebStandardStreamableHTTPServerTransport({ enableJsonResponse: true });
-  await (await createServer({ ...principal, workspaceIds, knowledgeWorkspaceIds: knowledgeAccess.workspaceIds, canViewStaff: knowledgeAccess.canViewStaff })).connect(transport);
+  await (await createServer({ ...principal, workspaceIds, knowledgeWorkspaceIds: knowledgeAccess.workspaceIds, ownWorkspaceIds: knowledgeAccess.ownWorkspaceIds, canViewStaff: knowledgeAccess.canViewStaff })).connect(transport);
   return applyMcpCors(await transport.handleRequest(request));
 }
 export const GET = handle;

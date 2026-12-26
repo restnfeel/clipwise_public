@@ -22,6 +22,11 @@ export type KnowledgeItem = {
   ai_enriched_at?: string | null;
   type?: string | null;
   archive?: { slugid: string; status: string } | null;
+  workspace_id?: string;
+  knowledge_scope?: string;
+  share_status?: string;
+  share_reject_reason?: string | null;
+  owned?: boolean;
 };
 
 export type ItemLink = {

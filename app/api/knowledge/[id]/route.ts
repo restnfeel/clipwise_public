@@ -8,6 +8,8 @@ import { assignCategory } from "@/lib/knowledge/hub/categories-server";
 import { isUuid, KnowledgeHubError, REVIEWER_ROLES } from "@/lib/knowledge/hub/hub-http";
 import { isHubSchemaMissing, KNOWLEDGE_ITEM_SELECT, USER_TOPICS_MAX } from "@/lib/knowledge/hub/types";
 import { archiveStatusFor, syncKnowledgeArchive, unpublishFromArchive } from "@/lib/knowledge/archive/archive-server";
+import { applyCompanyView } from "@/lib/knowledge/share-knowledge-rules";
+import { markCompanyKnowledgeEdited } from "@/lib/knowledge/share-knowledge";
 
 function parseUserTopics(value: unknown): string[] | null {
   if (!Array.isArray(value)) return null;
@@ -29,7 +31,8 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
   if (isHubSchemaMissing(error)) ({ data, error } = await read("*"));
   const item = data as unknown as Record<string, unknown> | null;
   if (error || !item || !knowledgeItemReadable(item, access)) return NextResponse.json({ error: "지식을 찾을 수 없습니다." }, { status: 404 });
-  return NextResponse.json({ item: { ...item, archive: (await archiveStatusFor([id])).get(id) || null } });
+  const viewed = applyCompanyView(item, { userId: auth.userId, canViewStaff: access.canViewStaff, ownWorkspaceIds: access.ownWorkspaceIds });
+  return NextResponse.json({ item: { ...viewed, archive: (await archiveStatusFor([id])).get(id) || null } });
 }
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -37,7 +40,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   const { id } = await params;
   const body = await request.json().catch(() => null) as { status?: unknown; visibility?: unknown; title?: unknown; summary?: unknown; body?: unknown; categoryId?: unknown; topics?: unknown; acknowledgeSecret?: unknown } | null;
   const ids = await workspaceIdsForUser(auth.userId);
-  const { data: current } = await supabaseAdmin.from("cw_knowledge_items").select("workspace_id,status").eq("id", id).in("workspace_id", ids).maybeSingle();
+  const { data: current } = await supabaseAdmin.from("cw_knowledge_items").select("workspace_id,status,knowledge_scope").eq("id", id).in("workspace_id", ids).maybeSingle();
   if (!current) return NextResponse.json({ error: "지식을 찾을 수 없습니다." }, { status: 404 });
   const requestedStatus = typeof body?.status === "string" ? body.status : null;
   if (requestedStatus && !["draft", "reviewed", "published"].includes(requestedStatus)) return NextResponse.json({ error: "지원하지 않는 상태입니다." }, { status: 400 });
@@ -68,6 +71,11 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   if (isHubSchemaMissing(error) && !organizes) ({ data, error } = await supabaseAdmin.from("cw_knowledge_items").update(updates).eq("id", id).eq("workspace_id", current.workspace_id).select("*").maybeSingle());
   if (error || !data) return NextResponse.json({ error: "지식을 수정하지 못했습니다." }, { status: 400 });
   await supabaseAdmin.from("cw_knowledge_item_events").insert({ workspace_id: data.workspace_id, knowledge_item_id: data.id, action: "update", actor_user_id: auth.userId, source: "web", from_status: current.status, to_status: data.status });
+  const contentEdited = ["title", "summary", "body"].some((key) => typeof body?.[key as "title" | "summary" | "body"] === "string");
+  if (contentEdited) {
+    try { await markCompanyKnowledgeEdited(id, auth.userId); }
+    catch { return NextResponse.json({ error: "다시 승인 요청을 저장하지 못했습니다.", code: "STORAGE_ERROR" }, { status: 503 }); }
+  }
   await syncKnowledgeArchive([id]);
   return NextResponse.json({ item: { ...(data as unknown as Record<string, unknown>), archive: (await archiveStatusFor([id])).get(id) || null } });
 }

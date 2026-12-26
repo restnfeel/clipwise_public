@@ -7,7 +7,7 @@ export const REQUIRED_PUBLIC_TABLES = [
   "cw_knowledge_item_events", "cw_knowledge_links", "cw_blog_posts", "cw_agent_runs",
   "cw_agent_feedback", "cw_agent_improvement_candidates", "cw_mcp_access_keys", "cw_mcp_oauth_clients",
   "cw_mcp_oauth_codes", "cw_mcp_sessions", "cw_site_settings",
-  "cw_member_invites", "cw_knowledge_handoffs",
+  "cw_member_invites", "cw_knowledge_handoffs", "cw_knowledge_share_requests",
 ] as const;
 
 const MISSING_CODES = new Set(["42P01", "PGRST205"]);

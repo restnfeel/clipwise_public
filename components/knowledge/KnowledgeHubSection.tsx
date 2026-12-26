@@ -15,6 +15,7 @@ import { KnowledgeListView } from "@/components/knowledge/hub/KnowledgeListView"
 import { KnowledgeTagCloud } from "@/components/knowledge/hub/KnowledgeTagCloud";
 import { KnowledgeDetailDrawer } from "@/components/knowledge/hub/KnowledgeDetailDrawer";
 import { WorkKnowledgeForm } from "@/components/knowledge/WorkKnowledgeForm";
+import { CompanyShareSection } from "@/components/knowledge/CompanyShareSection";
 
 const KnowledgeGraphView = dynamic(() => import("@/components/knowledge/hub/KnowledgeGraphView"), {
   ssr: false,
@@ -155,12 +156,13 @@ export function KnowledgeHubSection() {
   return <section className="space-y-6">
     {workspace && <KnowledgeWorkspaceCard key={workspace.workspace.id} settings={workspace} onChange={setWorkspace} />}
     <WorkKnowledgeForm onSaved={reloadAll} />
+    <CompanyShareSection items={items} onChanged={reloadAll} />
     <div className="border border-[var(--cw-border)] bg-[var(--cw-panel)] p-6">
       <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.25em] text-[var(--cw-accent)]">Knowledge workspace</p>
           <h2 className="mt-3 font-serif text-3xl">지식함</h2>
-          <p className="mt-3 max-w-2xl text-sm leading-7 text-[var(--cw-body)]">내 업무 지식과 회사 지식을 함께 찾습니다. 저장한 내용은 대표와 관리자가 볼 수 있습니다. 찾는 내용이 없으면 없다고 표시합니다.</p>
+          <p className="mt-3 max-w-2xl text-sm leading-7 text-[var(--cw-body)]">내 업무 지식과 회사 지식을 함께 찾습니다. 저장한 내용은 대표와 관리자가 볼 수 있습니다. 직원 지식은 승인된 뒤에만 회사 지식이 됩니다. 찾는 내용이 없으면 없다고 표시합니다.</p>
         </div>
         <Brain className="hidden h-12 w-12 text-[var(--cw-accent)] md:block" />
       </div>
