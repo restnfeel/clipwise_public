@@ -21,6 +21,8 @@ export async function GET(request: NextRequest) {
       query,
       status: params.get("status") || undefined,
       limit: Number(params.get("limit") || 30),
+      // 지식함 화면의 표는 전체를 정렬·페이지 나눔해야 해서 상한을 넓힌다. MCP 등 다른 호출은 100건 그대로다.
+      maxLimit: 1000,
       categoryId: category === "none" || (category && /^[0-9a-f-]{36}$/i.test(category)) ? category : undefined,
       tag: params.get("tag") || undefined,
     }), access.canViewStaff);

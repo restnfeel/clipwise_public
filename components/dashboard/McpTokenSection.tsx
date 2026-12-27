@@ -1,13 +1,32 @@
 "use client";
 import { useEffect, useState } from "react";
+import type { ColDef, ICellRendererParams } from "ag-grid-community";
 import { Copy, KeyRound, Loader2 } from "lucide-react";
+import { CwDataGrid } from "@/components/grid/CwDataGrid";
 import { copyWithNotice, notice } from "@/lib/notice";
 
-type Connection = { id: string; kind: "key" | "login"; name: string; createdAt: string; lastUsedAt: string | null; revokedAt: string | null };
+type Connection = { id: string; kind: "key" | "login"; name: string; createdAt: string; lastUsedAt: string | null; revokedAt: string | null; expired: boolean };
 
 function formatWhen(value: string | null) {
   return value ? new Date(value).toLocaleString("ko-KR") : "아직 사용하지 않음";
 }
+
+type RowActions = { revoke: (connection: Connection) => void };
+
+function ActionCell({ data, context }: ICellRendererParams<Connection, unknown, RowActions>) {
+  if (!data) return null;
+  return data.revokedAt || data.expired
+    ? <span className="text-xs text-[var(--cw-muted)]">{data.revokedAt ? "끊김" : "만료됨"}</span>
+    : <button type="button" onClick={() => context.revoke(data)} className="text-xs text-red-600">연결 끊기</button>;
+}
+
+const COLUMNS: ColDef<Connection>[] = [
+  { field: "name", headerName: "이름", flex: 1, minWidth: 160, filter: "agTextColumnFilter", tooltipField: "name" },
+  { colId: "kind", headerName: "방식", width: 130, valueGetter: (p) => p.data?.kind === "login" ? "로그인 연결" : "접속 키" },
+  { field: "createdAt", headerName: "만든 날", width: 210, valueFormatter: (p) => formatWhen(p.value ?? null) },
+  { field: "lastUsedAt", headerName: "마지막 사용", width: 210, valueFormatter: (p) => formatWhen(p.value ?? null) },
+  { colId: "action", headerName: "관리", width: 110, pinned: "right", sortable: false, valueGetter: (p) => p.data?.revokedAt ?? "", cellRenderer: ActionCell },
+];
 
 export function McpTokenSection() {
   const [connections, setConnections] = useState<Connection[]>([]);
@@ -50,6 +69,10 @@ export function McpTokenSection() {
   };
 
   const revoke = async (connection: Connection) => {
+    const message = connection.kind === "login"
+      ? `${connection.name} 연결을 끊을까요? 이 앱으로 로그인한 모든 기기가 끊기고, 다시 쓰려면 새로 로그인해야 합니다.`
+      : "이 접속 키를 끊을까요? 되돌릴 수 없습니다.";
+    if (!window.confirm(message)) return;
     const response = await fetch(`/api/mcp/keys?id=${encodeURIComponent(connection.id)}&kind=${connection.kind}`, { method: "DELETE" });
     if (!response.ok) { notice.error("에이전트 연결을 끊지 못했습니다."); return; }
     setIssued(null);
@@ -81,16 +104,10 @@ export function McpTokenSection() {
           <button type="button" onClick={() => void issue()} disabled={issuing} className="inline-flex items-center gap-2 border border-[var(--cw-accent)] bg-[var(--cw-accent)] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"><KeyRound className="h-4 w-4" />{issuing ? "발급 중…" : "접속 키 발급"}</button>
         </div>
         {issued ? <div className="mt-5 border border-[var(--cw-accent)] bg-[var(--cw-paper)] p-4"><p className="text-xs font-semibold text-[var(--cw-accent)]">다시 표시되지 않는 키입니다.</p><code className="mt-2 block break-all text-xs">{issued}</code><button type="button" onClick={() => void copyWithNotice(issued, "MCP 키를 복사했습니다.")} className="mt-3 inline-flex items-center gap-2 border border-[var(--cw-accent)] px-3 py-2 text-xs"><Copy className="h-3.5 w-3.5" /> 키 복사</button></div> : null}
-        <div className="mt-6 divide-y divide-[var(--cw-border)]">
-          {connections.length === 0 ? <p className="py-8 text-sm text-[var(--cw-muted)]">아직 연결이 없습니다.</p> : connections.map((connection) => (
-            <div key={`${connection.kind}-${connection.id}`} className="flex flex-col gap-2 py-4 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p className="text-sm font-semibold">{connection.name}</p>
-                <p className="mt-1 text-xs text-[var(--cw-muted)]">{connection.kind === "login" ? "로그인 연결" : "접속 키"} · 만든 날 {formatWhen(connection.createdAt)} · 마지막 사용 {formatWhen(connection.lastUsedAt)}</p>
-              </div>
-              {!connection.revokedAt ? <button type="button" onClick={() => void revoke(connection)} className="text-xs text-red-600">연결 끊기</button> : <span className="text-xs text-[var(--cw-muted)]">끊김</span>}
-            </div>
-          ))}
+        <div className="mt-6">
+          {connections.length === 0 ? <p className="py-8 text-sm text-[var(--cw-muted)]">아직 연결이 없습니다.</p> : (
+            <CwDataGrid<Connection> rowData={connections} columnDefs={COLUMNS} context={{ revoke: (connection: Connection) => void revoke(connection) }} getRowId={(p) => `${p.data.kind}-${p.data.id}`} />
+          )}
         </div>
       </section>
     </div>

@@ -70,7 +70,7 @@ export function KnowledgeHubSection() {
   const loadItems = useCallback(async () => {
     setLoading(true);
     try {
-      const params = new URLSearchParams({ limit: "100" });
+      const params = new URLSearchParams({ limit: "1000" });
       if (query) params.set("q", query);
       if (status) params.set("status", status);
       if (category) params.set("category", category);
@@ -162,7 +162,7 @@ export function KnowledgeHubSection() {
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.25em] text-[var(--cw-accent)]">Knowledge workspace</p>
           <h2 className="mt-3 font-serif text-3xl">지식함</h2>
-          <p className="mt-3 max-w-2xl text-sm leading-7 text-[var(--cw-body)]">내 업무 지식과 회사 지식을 함께 찾습니다. 저장한 내용은 대표와 관리자가 볼 수 있습니다. 직원 지식은 승인된 뒤에만 회사 지식이 됩니다. 찾는 내용이 없으면 없다고 표시합니다.</p>
+          <p className="mt-3 max-w-2xl text-sm leading-7 text-[var(--cw-body)]">내 업무 지식과 회사 지식을 함께 찾습니다. 저장한 내용은 대표와 관리자가 볼 수 있습니다. 구성원 지식은 승인된 뒤에만 회사 지식이 됩니다. 찾는 내용이 없으면 없다고 표시합니다.</p>
         </div>
         <Brain className="hidden h-12 w-12 text-[var(--cw-accent)] md:block" />
       </div>
@@ -187,7 +187,7 @@ export function KnowledgeHubSection() {
 
     {hubError && <div className="flex items-start gap-3 border border-amber-500 bg-[var(--cw-panel)] px-4 py-3 text-sm text-[var(--cw-body)]"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" /><p>{hubError}</p></div>}
 
-    <div className="grid gap-6 lg:grid-cols-[14rem_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[14rem_minmax(0,1fr)]">
       <aside className="lg:sticky lg:top-6 lg:self-start">
         <KnowledgeCategorySidebar categories={graph.categories} uncategorized={graph.uncategorized} selected={category} onSelect={(id) => setParams({ category: id })} onManage={() => setManagerOpen(true)} />
       </aside>

@@ -36,12 +36,15 @@ export async function readArchiveItem(itemId: string, workspaceIds: string[]): P
 export async function archiveStatusFor(itemIds: string[]): Promise<Map<string, ArchiveStatus>> {
   const map = new Map<string, ArchiveStatus>();
   if (!itemIds.length) return map;
-  const { data, error } = await supabaseAdmin.from(BLOG_POSTS_TABLE).select(POST_SELECT).in("source_knowledge_item_id", itemIds);
-  if (error) {
-    if (!isSchemaMissing(error)) console.error("[knowledge-archive] 공개 상태 조회 실패", error.code);
-    return map;
+  // id를 한 번에 다 넣으면 요청 주소가 너무 길어지므로 나눠 읽는다.
+  for (let start = 0; start < itemIds.length; start += 200) {
+    const { data, error } = await supabaseAdmin.from(BLOG_POSTS_TABLE).select(POST_SELECT).in("source_knowledge_item_id", itemIds.slice(start, start + 200));
+    if (error) {
+      if (!isSchemaMissing(error)) console.error("[knowledge-archive] 공개 상태 조회 실패", error.code);
+      return map;
+    }
+    for (const post of data || []) map.set(post.source_knowledge_item_id as string, { slugid: post.slugid as string, status: post.status as string });
   }
-  for (const post of data || []) map.set(post.source_knowledge_item_id as string, { slugid: post.slugid as string, status: post.status as string });
   return map;
 }
 

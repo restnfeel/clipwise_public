@@ -24,7 +24,7 @@ export default async function MembersPage() {
         </div>
       </header>
       <section className="mx-auto max-w-6xl px-5 pb-16 pt-8 md:px-8 md:pt-12">
-        <CwPageHero eyebrow={`${brand.brandName} · Members`} title="함께 쓰는" accent="구성원." description="초대, 역할, 계정 중지와 직원 이용 현황을 여기에서 관리합니다." />
+        <CwPageHero eyebrow={`${brand.brandName} · Members`} title="함께 쓰는" accent="구성원." description="초대, 역할, 계정 중지와 구성원 이용 현황을 여기에서 관리합니다." />
         <MemberAdminSection />
       </section>
       <Footer />

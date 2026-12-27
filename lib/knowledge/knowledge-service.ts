@@ -48,9 +48,9 @@ export async function createKnowledgeFromTiroNote(noteId: string, workspaceId: s
 
 export { isHubSchemaMissing, KNOWLEDGE_ITEM_SELECT };
 
-async function queryKnowledgeItems(options: { workspaceIds: string[]; query?: string; status?: string; limit?: number; readableOnly?: boolean; categoryId?: string | "none"; tag?: string; companyOnly?: boolean }) {
+async function queryKnowledgeItems(options: { workspaceIds: string[]; query?: string; status?: string; limit?: number; readableOnly?: boolean; categoryId?: string | "none"; tag?: string; companyOnly?: boolean; maxLimit?: number }) {
   if (!options.companyOnly && !options.workspaceIds.length) return [];
-  const limit = Math.min(100, Math.max(1, options.limit || 30));
+  const limit = Math.min(options.maxLimit || 100, Math.max(1, options.limit || 30));
   const build = (select: string, withHub: boolean) => {
     let request = supabaseAdmin.from("cw_knowledge_items").select(select).order("updated_at", { ascending: false }).limit(limit);
     request = options.companyOnly ? request.eq("knowledge_scope", "company") : request.in("workspace_id", options.workspaceIds);
@@ -71,7 +71,7 @@ async function queryKnowledgeItems(options: { workspaceIds: string[]; query?: st
   return (data || []) as unknown as Record<string, unknown>[];
 }
 
-export async function listKnowledgeItems(options: { workspaceIds: string[]; query?: string; status?: string; limit?: number; readableOnly?: boolean; categoryId?: string | "none"; tag?: string; includeCompany?: boolean }) {
+export async function listKnowledgeItems(options: { workspaceIds: string[]; query?: string; status?: string; limit?: number; readableOnly?: boolean; categoryId?: string | "none"; tag?: string; includeCompany?: boolean; maxLimit?: number }) {
   if (!options.workspaceIds.length && !options.includeCompany) return [];
   const personal = await queryKnowledgeItems(options);
   if (!options.includeCompany) return personal;
@@ -79,5 +79,5 @@ export async function listKnowledgeItems(options: { workspaceIds: string[]; quer
   const seen = new Set(personal.map((item) => String(item.id)));
   const merged = [...personal, ...company.filter((item) => !seen.has(String(item.id)))];
   merged.sort((left, right) => String(right.updated_at || "").localeCompare(String(left.updated_at || "")));
-  return merged.slice(0, Math.min(100, Math.max(1, options.limit || 30)));
+  return merged.slice(0, Math.min(options.maxLimit || 100, Math.max(1, options.limit || 30)));
 }

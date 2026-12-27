@@ -2,7 +2,7 @@ import { type NextAuthOptions } from "next-auth";
 import GoogleProvider from "next-auth/providers/google";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { GOOGLE_LOGIN_ENABLED } from "@/lib/auth-features";
-import { isDevLoginEnabled } from "@/lib/auth/dev-login";
+import { findRepresentativeLoginId, isDevLoginEnabled } from "@/lib/auth/dev-login";
 import { completeMemberLogin } from "@/lib/members/login-service";
 import { databaseSetupRedirectUrl, getDatabaseSetupStatus } from "@/lib/setup/database-status";
 
@@ -15,12 +15,16 @@ export const authOptions: NextAuthOptions = {
     async signIn({ user, account }) {
       const setup = await getDatabaseSetupStatus().catch(() => ({ ready: false, missing: [], unavailable: true }));
       if (setup.missing.length > 0) return databaseSetupRedirectUrl();
-      const provider = account?.provider === "dev" ? "dev" : account?.provider;
-      return completeMemberLogin({ provider, providerId: user.id, user });
+      // 로컬 테스트 로그인은 DB에 아무것도 쓰지 않는다. 로컬이 운영 DB를 보기 때문이다.
+      if (account?.provider === "dev") return isDevLoginEnabled() && (await findRepresentativeLoginId()) !== null;
+      return completeMemberLogin({ provider: account?.provider, providerId: user.id, user });
     },
     async jwt({ token, user, account }) {
       const provider = account?.provider === "dev" ? "google" : account?.provider;
-      if (user && provider === "google") { token.provider = "google"; token.providerId = user.id; }
+      if (user && provider === "google") {
+        token.provider = "google";
+        token.providerId = account?.provider === "dev" ? (await findRepresentativeLoginId()) ?? undefined : user.id;
+      }
       return token;
     },
     async session({ session, token }) {

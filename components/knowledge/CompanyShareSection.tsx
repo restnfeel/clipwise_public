@@ -1,6 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import type { ColDef } from "ag-grid-community";
+import type { CustomCellRendererProps } from "ag-grid-react";
+import { CwDataGrid } from "@/components/grid/CwDataGrid";
+import { GRID_ACTION_CLASS } from "@/components/grid/cw-grid-cells";
 import { notice } from "@/lib/notice";
 import { errorMessage, hubFetch, type KnowledgeItem } from "@/components/knowledge/hub/hub-client";
 
@@ -15,6 +19,31 @@ type ShareRequest = {
 };
 
 const STATUS_LABEL: Record<string, string> = { pending: "승인 대기", approved: "승인됨", rejected: "반려됨", none: "요청 전" };
+
+// 이 건수를 넘으면 카드를 쌓지 않고 표로 보여 준다.
+const CARD_LIMIT = 10;
+const scopeLabel = (item: KnowledgeItem) => item.knowledge_scope === "company" ? "회사 지식" : "업무 지식";
+const shareLabel = (item: KnowledgeItem) => STATUS_LABEL[item.share_status || "none"] || item.share_status || "";
+
+type RowActions = { busyId: string | null; canApprove: boolean; requestShare: (item: KnowledgeItem) => void; unshare: (item: KnowledgeItem) => void };
+
+function ShareCell({ data, context }: CustomCellRendererProps<KnowledgeItem, unknown, RowActions>) {
+  if (!data || data.share_status === "pending" || data.knowledge_scope === "company") return null;
+  return <button type="button" disabled={context.busyId === data.id} onClick={() => context.requestShare(data)} className={GRID_ACTION_CLASS}>{context.canApprove ? "올리기" : "공유 요청"}</button>;
+}
+
+function UnshareCell({ data, context }: CustomCellRendererProps<KnowledgeItem, unknown, RowActions>) {
+  return data ? <button type="button" disabled={context.busyId === data.id} onClick={() => context.unshare(data)} className={GRID_ACTION_CLASS}>빼기</button> : null;
+}
+
+const TITLE_COLUMN: ColDef<KnowledgeItem> = { field: "title", headerName: "제목", flex: 1, minWidth: 130, filter: "agTextColumnFilter", tooltipField: "title" };
+const OWN_COLUMNS: ColDef<KnowledgeItem>[] = [
+  TITLE_COLUMN,
+  { colId: "scope", headerName: "구분", width: 110, valueGetter: (p) => p.data ? scopeLabel(p.data) : "", filter: "agTextColumnFilter" },
+  { colId: "share", headerName: "상태", width: 120, valueGetter: (p) => p.data ? shareLabel(p.data) : "", filter: "agTextColumnFilter", tooltipValueGetter: (p) => p.data?.share_reject_reason ? `반려 사유: ${p.data.share_reject_reason}` : undefined },
+  { colId: "action", headerName: "공유", width: 112, pinned: "right", sortable: false, valueGetter: (p) => `${p.data?.share_status}|${p.data?.knowledge_scope}`, cellRenderer: ShareCell },
+];
+const COMPANY_COLUMNS: ColDef<KnowledgeItem>[] = [TITLE_COLUMN, { colId: "action", headerName: "회사 지식에서 빼기", width: 140, pinned: "right", sortable: false, cellRenderer: UnshareCell }];
 
 export function CompanyShareSection({ items, onChanged }: { items: KnowledgeItem[]; onChanged: () => void }) {
   const [siteRole, setSiteRole] = useState<string | null>(null);
@@ -75,9 +104,18 @@ export function CompanyShareSection({ items, onChanged }: { items: KnowledgeItem
     finally { setBusyId(null); }
   };
 
+  const actions: RowActions = { busyId, canApprove, requestShare: (item) => void requestShare(item), unshare: (item) => void unshare(item) };
+  const table = (rows: KnowledgeItem[], columns: ColDef<KnowledgeItem>[]) => <CwDataGrid<KnowledgeItem>
+    rowData={rows}
+    columnDefs={columns}
+    context={actions}
+    getRowId={(p) => p.data.id}
+    rowHeight={44}
+  />;
+
   return <div className="border border-[var(--cw-border)] bg-[var(--cw-panel)] p-5 md:p-6">
     <h3 className="font-serif text-2xl">회사 지식 공유</h3>
-    <p className="mt-2 text-sm leading-7 text-[var(--cw-body)]">직원 지식은 대표나 관리자가 승인한 뒤에만 회사 지식이 됩니다. 대표와 관리자는 자기 지식을 바로 올릴 수 있습니다. 승인한 뒤 내용을 고치면 다시 승인을 받습니다.</p>
+    <p className="mt-2 text-sm leading-7 text-[var(--cw-body)]">구성원 지식은 대표나 관리자가 승인한 뒤에만 회사 지식이 됩니다. 대표와 관리자는 자기 지식을 바로 올릴 수 있습니다. 승인한 뒤 내용을 고치면 다시 승인을 받습니다.</p>
 
     {canApprove && <div className="mt-5 space-y-3">
       <p className="text-sm font-semibold text-[var(--cw-ink)]">승인 대기</p>
@@ -105,6 +143,7 @@ export function CompanyShareSection({ items, onChanged }: { items: KnowledgeItem
       <p className="text-sm font-semibold text-[var(--cw-ink)]">{canApprove ? "내 지식과 요청 상태" : "내 요청 상태"}</p>
       {ownItems.length === 0 && requests.length === 0
         ? <p className="text-sm text-[var(--cw-muted)]">공유할 내 업무 지식이 없습니다.</p>
+        : ownItems.length > CARD_LIMIT ? table(ownItems, OWN_COLUMNS)
         : ownItems.map((item) => <article key={item.id} className="border border-[var(--cw-border)] bg-[var(--cw-paper)] p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h4 className="min-w-0 font-semibold">{item.title}</h4>
@@ -124,7 +163,7 @@ export function CompanyShareSection({ items, onChanged }: { items: KnowledgeItem
 
     {canApprove && companyItems.length > 0 && <div className="mt-5 space-y-3">
       <p className="text-sm font-semibold text-[var(--cw-ink)]">회사 지식에서 빼기</p>
-      {companyItems.map((item) => <article key={item.id} className="flex flex-col gap-3 border border-[var(--cw-border)] bg-[var(--cw-paper)] p-4 sm:flex-row sm:items-center sm:justify-between">
+      {companyItems.length > CARD_LIMIT ? table(companyItems, COMPANY_COLUMNS) : companyItems.map((item) => <article key={item.id} className="flex flex-col gap-3 border border-[var(--cw-border)] bg-[var(--cw-paper)] p-4 sm:flex-row sm:items-center sm:justify-between">
         <h4 className="min-w-0 font-semibold">{item.title}</h4>
         <button type="button" disabled={busyId === item.id} onClick={() => void unshare(item)} className="border border-[var(--cw-border)] px-3 py-2 text-xs font-semibold disabled:opacity-50">회사 지식에서 빼기</button>
       </article>)}

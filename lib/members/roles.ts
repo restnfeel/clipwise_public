@@ -4,7 +4,7 @@ export type SiteRole = (typeof SITE_ROLES)[number];
 export const ROLE_LABEL: Record<SiteRole, string> = {
   representative: "대표",
   admin: "관리자",
-  staff: "직원",
+  staff: "구성원",
 };
 
 export function isSiteRole(value: unknown): value is SiteRole {
