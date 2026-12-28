@@ -17,8 +17,8 @@ describe("지식 공개 단계", () => {
   it("미리보기에는 제목 요약 결정 할 일만 넣고 원문은 빼 둔다", () => {
     const text = blogPreviewText({ title: "회의 정리", summary: "요약", decisions: ["출시"], action_items: [{ task: "공지", owner: "민수" }] });
     expect(text).toContain("제목: 회의 정리");
-    expect(text).toContain("결정: 출시");
-    expect(text).toContain("할 일: 공지 (민수)");
+    expect(text).toContain("결정:\n· 출시");
+    expect(text).toContain("할 일:\n· 공지 (민수)");
     expect(text).toContain("원문은 공개하지 않습니다.");
   });
 

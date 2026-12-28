@@ -30,10 +30,10 @@ export function blogPreviewText(item: {
   return [
     `제목: ${item.title}`,
     `요약: ${item.summary?.trim() || "없음"}`,
-    `결정: ${decisions.length ? decisions.join(", ") : "없음"}`,
-    `할 일: ${tasks.length ? tasks.join(", ") : "없음"}`,
+    `결정:${decisions.length ? decisions.map((value) => `\n· ${value}`).join("") : " 없음"}`,
+    `할 일:${tasks.length ? tasks.map((value) => `\n· ${value}`).join("") : " 없음"}`,
     "원문은 공개하지 않습니다.",
-  ].join(" ");
+  ].join("\n");
 }
 
 export function matchesProgressFilter(item: ProgressItem, filter: string) {

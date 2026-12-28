@@ -124,7 +124,7 @@ export function ConfirmDialog({
               </div>
 
               {/* Message */}
-              <p id={descriptionId} className="mb-6 pl-9 text-sm leading-6 text-[var(--cw-body)]">
+              <p id={descriptionId} className="mb-6 max-h-[50vh] overflow-y-auto whitespace-pre-line break-words pl-9 text-sm leading-6 text-[var(--cw-body)]">
                 {message}
               </p>
 

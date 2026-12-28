@@ -222,7 +222,7 @@ export function KnowledgeDetailDrawer({ itemId, initial, categories, onClose, on
     <KnowledgeLinksSection itemId={item.id} refreshKey={linksKey} onOpenItem={onOpenItem} onChanged={() => onChanged()} />
     {item.decisions?.length > 0 && <section><p className={sectionTitle}>결정</p><ul className="mt-2 list-disc space-y-1 pl-5">{item.decisions.map((value) => <li key={value}>{value}</li>)}</ul></section>}
     {item.action_items?.length > 0 && <section><p className={sectionTitle}>할 일</p><ul className="mt-2 space-y-1">{item.action_items.map((value) => <li key={value.task}>□ {value.task}{value.owner ? ` · ${value.owner}` : ""}</li>)}</ul></section>}
-    <ConfirmDialog isOpen={confirmArchive} title="블로그에 공개" message={`${blogPreviewText(item)} 로그인 없이 누구나 볼 수 있는 블로그에 공개합니다. 검토 완료·공유·회사 지식 처리가 함께 됩니다. 사람 이름이나 내부 결정이 없는지 확인해 주세요.`} confirmText="공개" cancelText="취소" onConfirm={() => void setArchive(true)} onCancel={() => setConfirmArchive(false)} />
+    <ConfirmDialog isOpen={confirmArchive} title="블로그에 공개" message={`${blogPreviewText(item)}\n\n로그인 없이 누구나 볼 수 있는 블로그에 공개합니다. 검토 완료·공유·회사 지식 처리가 함께 됩니다. 사람 이름이나 내부 결정이 없는지 확인해 주세요.`} confirmText="공개" cancelText="취소" onConfirm={() => void setArchive(true)} onCancel={() => setConfirmArchive(false)} />
     <ConfirmDialog isOpen={Boolean(pendingHomeSection)} title="홈에 표시할까요?" message="사람 이름, 내부 결정, 할 일처럼 밖에 내보내면 안 될 내용이 없는지 확인했습니다." confirmText="표시" cancelText="취소" onConfirm={() => { if (pendingHomeSection) void setHomeSection(pendingHomeSection); }} onCancel={() => setPendingHomeSection(null)} />
     <section><p className={sectionTitle}>원문</p><p className="mt-2 whitespace-pre-wrap break-words border-l-2 border-[var(--cw-border)] pl-4">{item.body || "원문이 없습니다."}</p></section>
   </CwDetailDrawer>;
