@@ -1,6 +1,7 @@
 # AGENTS.md
 
 이 레포에서 작업하는 AI 에이전트와 사람이 따르는 최상위 규칙이다. 세부 규칙은 하위 문서에 위임한다.
+설치만 맡았다면 이 문서 대신 [docs/agent-install.md](./docs/agent-install.md)를 따른다.
 규칙과 구현이 어긋나면 구현을 고치거나, 규칙이 낡았으면 이 문서를 같은 변경에서 함께 고친다.
 
 ## 1. 프로젝트 개요
@@ -34,6 +35,8 @@ yarn lint             # ESLint
 yarn test             # 단위·통합 테스트
 yarn build            # 프로덕션 빌드 (타입 검사 포함)
 yarn start            # 빌드 결과 실행
+yarn setup:init       # .env 생성과 빈 비밀값 채우기
+yarn setup:check      # 설정값과 DB 연결 점검
 ```
 
 변경을 마치기 전에 `yarn lint`, `yarn test`, `yarn build`가 모두 통과해야 한다.
@@ -61,6 +64,7 @@ MCP 클라이언트 ── OAuth 2.1 ──▶ app/api/mcp ──▶ lib/* (같�
 | `types/` | 전역 타입 보강 (`next-auth` 등) | |
 | `public/` | 정적 파일. **웹에 그대로 공개됨** | 문서·비밀 파일 금지 |
 | `docs/` | 설치·운영·연동 안내 | |
+| `scripts/` | 설치 점검 명령. 점검 규칙은 `lib/setup/env-check.mjs`를 앱과 함께 씀 | |
 
 ## 5. 황금 규칙
 
@@ -77,7 +81,7 @@ MCP 클라이언트 ── OAuth 2.1 ──▶ app/api/mcp ──▶ lib/* (같�
 
 - 라우트는 얇게, 로직은 `lib/`에. 같은 로직을 웹 API와 MCP 도구가 함께 쓴다.
 - 선택 기능(추가 로그인 공급자, AI 정리 등)은 환경 변수가 있을 때만 켠다. 없을 때 앱이 죽지 않고 해당 UI만 숨긴다.
-- 런타임에 `process.env`를 읽을 때는 기본값을 두거나 기동 시 검증(`lib/env-validation.ts`)에 등록한다.
+- 런타임에 `process.env`를 읽을 때는 기본값을 두거나 기동 시 검증(`lib/env-validation.ts`)에 등록한다. 필수 변수는 설치 점검(`lib/setup/env-check.mjs`)에도 넣는다.
 - LLM 호출은 한 모듈(`lib/llm/`)에서만. OpenRouter 우선, OpenAI 규격 엔드포인트 폴백.
 - 사용자 대면 문구·오류 메시지는 한국어 한 문장.
 - UI는 [INTENT.md](./INTENT.md), 시각 디자인은 [DESIGN.md](./DESIGN.md)를 따른다.
@@ -138,6 +142,8 @@ MCP 클라이언트 ── OAuth 2.1 ──▶ app/api/mcp ──▶ lib/* (같�
 
 | 문서 | 내용 |
 |---|---|
+| [docs/install.md](./docs/install.md) | 처음 설치하는 사람용 안내 |
+| [docs/agent-install.md](./docs/agent-install.md) | AI 에이전트에게 설치를 맡길 때의 안내 |
 | [INTENT.md](./INTENT.md) | UI·운영 의도, 공통 컴포넌트 사용 규칙 |
 | [DESIGN.md](./DESIGN.md) | 색·타이포·간격 등 시각 디자인 시스템 |
 | [app/AGENTS.md](./app/AGENTS.md) | 페이지·API 라우트 규칙 |

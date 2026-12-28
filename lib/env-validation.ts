@@ -74,7 +74,7 @@ export function assertRuntimeEnvOrLog(): void {
     );
   }
   if (!result.ok) {
-    const msg = `[env-validation] 필수 환경 변수 누락: ${result.missing.join(", ")}`;
+    const msg = `[env-validation] 필수 환경 변수 누락: ${result.missing.join(", ")}. yarn setup:check --production 으로 확인하거나 docs/install.md 를 보세요.`;
     console.error(msg);
     throw new Error(msg);
   }

@@ -12,6 +12,7 @@ import { canPreviewHomeDraft } from "@/lib/home/home-access";
 import { loadHome, loadHomePosts, type HomePost } from "@/lib/home/server";
 import { loadMember } from "@/lib/members/active-user";
 import { getDatabaseSetupStatus } from "@/lib/setup/database-status";
+import { databaseEnvBroken } from "@/lib/setup/setup-status";
 
 export const dynamic = "force-dynamic";
 
@@ -52,6 +53,7 @@ function Posts({ posts }: { posts: HomePost[] }) {
 }
 
 export default async function Home() {
+  if (databaseEnvBroken()) redirect("/setup?reason=database-config");
   const database = await getDatabaseSetupStatus().catch(() => ({ ready: true, missing: [], unavailable: true }));
   if (database.missing.length > 0) redirect("/setup?reason=missing-tables");
 

@@ -27,7 +27,7 @@
 | 내 업무 | MCP 토큰 관리 | 에이전트 연결을 만들고 목록을 보며 끊습니다 |
 | 내 업무 | 내 정보 | 프로필 확인, 회원 탈퇴 |
 | 관리 (대표·관리자) | 구성원 | 초대, 역할, 계정 중지를 관리합니다 |
-| 관리 (대표·관리자) | 사이트 설정 | 대표가 이름·로고를 정하고, 대표와 관리자가 홈 화면을 편집합니다 |
+| 관리 (대표·관리자) | 사이트 설정 | 대표가 이름·로고를 정하고, 대표와 관리자가 홈 화면을 편집하고 연결 상태를 봅니다 |
 
 홈 화면은 **저장**한 내용만 미리보기와 방문자 화면에 나옵니다. 공개하기 전에는 대표·관리자에게만 초안 미리보기가 보이고, 위쪽의 `← 사이트 설정으로`를 누르면 편집 화면으로 돌아갑니다.
 
@@ -39,60 +39,68 @@
 ## 준비물
 
 - Node.js 20.9 이상, Yarn
-- [Supabase](https://supabase.com) 프로젝트 1개 (무료 플랜 가능)
-- Google 로그인용 OAuth 클라이언트 ([Google Cloud Console](https://console.cloud.google.com/apis/credentials))
-- 초대 메일용 [Resend](https://resend.com) 계정 (없으면 초대는 저장되지만 메일은 나가지 않습니다)
+- [Supabase](https://supabase.com) 프로젝트 1개
+- Google 로그인용 OAuth 클라이언트 ([Google Auth Platform](https://console.cloud.google.com/auth/clients))
+- 초대 메일용 [Resend](https://resend.com) 계정 (선택. 없으면 초대만 저장되고, 초대한 사람에게 로그인 주소를 직접 알려 줍니다)
 
 ## 설치 방법
 
-### 1. 코드 받기
+처음이라면 화면 단위로 설명한 [설치 안내](./docs/install.md)를 따라 하세요. AI 에이전트에게 맡기려면 [AI 에이전트용 설치 안내](./docs/agent-install.md)를 보여 주세요.
+
+### 1. 코드 받고 설정 파일 만들기
 
 ```bash
 git clone https://github.com/restnfeel/clipwise_public.git
 cd clipwise_public
 yarn install
+yarn setup:init
 ```
 
-### 2. 환경 변수 만들기
+`yarn setup:init`은 `.env`를 만들고 비어 있는 비밀값을 자동으로 채웁니다. 이미 적힌 값은 바꾸지 않습니다.
 
-```bash
-cp .env.example .env
-```
+### 2. 설정값 채우기
 
 `.env`를 열고 아래 **필수** 값을 채웁니다.
 
 | 변수 | 넣을 값 |
 |---|---|
 | `NEXTAUTH_URL` | 앱 주소 (로컬은 `http://localhost:3000`) |
-| `NEXTAUTH_SECRET` | `openssl rand -base64 32` 결과 |
-| `NEXT_PUBLIC_SUPABASE_URL` | Supabase → Project Settings → API의 Project URL |
-| `SUPABASE_SERVICE_ROLE_KEY` | 같은 화면의 service_role 키 (절대 공개 금지) |
-| `ENCRYPTION_KEY` | `openssl rand -hex 32` 결과 (한 번 정하면 바꾸지 마세요) |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google OAuth 클라이언트 값 |
 | `MCP_PUBLIC_BASE_URL` | AI 에이전트가 접속할 공개 주소 (보통 `NEXTAUTH_URL`과 같음) |
+| `NEXTAUTH_SECRET` | `yarn setup:init`이 채움 |
+| `ENCRYPTION_KEY` | `yarn setup:init`이 채움 (한 번 정하면 바꾸지 마세요) |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase 프로젝트의 Connect에 보이는 프로젝트 URL |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase Settings → API Keys의 secret 키(`sb_secret_`) 또는 예전 service_role 키 (절대 공개 금지) |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google OAuth 클라이언트 값 |
 
 Google OAuth의 리디렉트 URI에는 `{NEXTAUTH_URL}/api/auth/callback/google`을 등록합니다.
 
 ### 3. 데이터베이스 만들기
 
-Supabase 대시보드의 **SQL Editor**에서 `supabase/migrations/` 파일을 번호 순서대로 실행합니다.
+`yarn dev`로 앱을 켜고 `/setup` 화면을 엽니다. 화면의 SQL을 복사해 Supabase **SQL Editor**에서 실행합니다. 이 화면에서 빠진 설정값과 데이터베이스·Google·메일·첫 대표 준비 상태도 볼 수 있습니다.
 
-앱을 먼저 켰다면 `/setup` 화면에서 이어 붙인 SQL을 복사할 수 있고, 테이블·Google·메일·첫 대표 준비 상태도 확인할 수 있습니다.
-
-### 4. 실행
+### 4. 점검하고 실행
 
 ```bash
+yarn setup:check  # 빠지거나 잘못된 설정값과 데이터베이스 연결 확인
 yarn dev          # 개발 모드
 ```
 
-운영 서버에서는 빌드 후 실행합니다.
+운영 서버에서는 빌드 후 실행합니다. 필수 값이 하나라도 없으면 켜지지 않습니다.
 
 ```bash
 yarn build
 yarn start
 ```
 
-브라우저에서 `NEXTAUTH_URL` 주소로 접속해 Google로 로그인하면 끝입니다.
+브라우저에서 `NEXTAUTH_URL` 주소로 접속해 Google로 로그인하면 끝입니다. 처음 로그인한 사람이 대표가 되므로 주소를 알리기 전에 먼저 로그인하세요.
+
+### 5. 도메인, 메일, Google 로그인
+
+- [도메인 연결](./docs/install.md#3-서버에-올리고-도메인-연결)
+- [초대 메일과 발신 도메인 인증](./docs/install.md#4-초대-메일resend-연결-선택)
+- [Google 로그인 설정](./docs/install.md#5-google-로그인-연결)
+
+로그인한 뒤 **사이트 설정 → 연결 상태**에서 설정값 상태를 볼 수 있습니다.
 
 ### 로컬 테스트 로그인 (개발 모드 전용)
 
@@ -110,7 +118,7 @@ yarn start
 | `NEXT_PUBLIC_APP_URL` | 공개 주소 (검색엔진용 주소, 사이트맵) |
 | `NEXT_PUBLIC_BRAND_NAME`, `NEXT_PUBLIC_BRAND_LOGO_URL` | 화면에 보이는 이름과 로고 (이름을 비우면 Agent C 마이홈) |
 | `NEXT_PUBLIC_OPERATOR_NAME`, `NEXT_PUBLIC_OPERATOR_CONTACT`, `NEXT_PUBLIC_POLICY_EFFECTIVE_DATE` | 약관·개인정보 안내에 보이는 운영자 이름, 연락처, 시행일 |
-| `NEXT_PUBLIC_COMPANY_GUIDES_ORIGIN` | 설치 안내 문서를 가져올 주소 |
+| `NEXT_PUBLIC_COMPANY_GUIDES_ORIGIN` | `/setup` 화면에 외부 설치 안내 링크를 보여 줄 때 쓰는 주소 |
 | `NEXT_PUBLIC_GOOGLE_ANALYTICS_ID` | Google Analytics |
 | `ENCRYPTION_KEY_PREVIOUS` | 암호화 키를 바꿀 때 이전 키 |
 
@@ -147,4 +155,4 @@ Next.js (App Router) · TypeScript · next-auth · Supabase Postgres · Tailwind
 
 ## 라이선스
 
-MIT
+[MIT](./LICENSE)

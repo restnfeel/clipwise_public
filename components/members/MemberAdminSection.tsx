@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { notice } from "@/lib/notice";
+import { copyWithNotice, notice } from "@/lib/notice";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import type { ColDef, ICellRendererParams } from "ag-grid-community";
 import { CwDataGrid } from "@/components/grid/CwDataGrid";
@@ -127,8 +127,8 @@ export function MemberAdminSection() {
     }
     setEmail("");
     if (body.mailSent) notice.success("초대 메일을 보냈습니다.");
-    else if (body.mailCode === "RESEND_DISABLED") notice.info("초대는 저장했지만 메일 설정이 없어 보내지 못했습니다.");
-    else notice.error("초대는 저장했지만 메일을 보내지 못했습니다.");
+    else if (body.mailCode === "RESEND_DISABLED") notice.info("초대를 저장했습니다. 메일 설정이 없으니 로그인 주소를 직접 알려 주세요.");
+    else notice.error("초대는 저장했지만 메일을 보내지 못했습니다. 로그인 주소를 직접 알려 주세요.");
     await load();
   }
 
@@ -177,6 +177,9 @@ export function MemberAdminSection() {
             {invites.map((inviteItem) => <li key={inviteItem.id}>{inviteItem.email} · {ROLE_LABEL[inviteItem.siteRole]} · 대기 중</li>)}
           </ul>
         ) : <p className="mt-4 text-sm text-[var(--cw-muted)]">대기 중인 초대가 없습니다.</p>}
+        {invites.length ? (
+          <button type="button" onClick={() => void copyWithNotice(`${window.location.origin}/login`, "로그인 주소를 복사했습니다.")} className="mt-3 border border-[var(--cw-border)] px-3 py-2 text-xs font-semibold">로그인 주소 복사</button>
+        ) : null}
       </section>
 
       <section className="border border-[var(--cw-border)] bg-[var(--cw-panel)] p-5">

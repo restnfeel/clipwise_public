@@ -18,9 +18,17 @@ const REASON_TEXT: Record<string, string> = {
   blocked: "이 계정으로는 관리 화면을 열 수 없습니다.",
   "wrong-provider": "Google 계정으로만 로그인할 수 있습니다.",
   "no-email": "Google 계정에 이메일이 있어야 로그인할 수 있습니다.",
+  OAuthSignin: "Google 로그인을 시작하지 못했습니다. 설치한 사람이라면 Google 설정값을 확인해 주세요.",
+  OAuthCallback: "Google 로그인을 마치지 못했습니다. 다시 시도해 주세요. 계속되면 설치한 사람이 Google 설정값을 확인해야 합니다.",
+  Callback: "Google 로그인을 마치지 못했습니다. 다시 시도해 주세요. 계속되면 설치한 사람이 Google 설정값을 확인해야 합니다.",
+  Configuration: "로그인 설정에 문제가 있습니다. 설치한 사람이 설정값을 확인해야 합니다.",
 };
 
-function LoginContent({ devLoginEnabled }: { devLoginEnabled: boolean }) {
+const SETUP_ERRORS = ["OAuthSignin", "OAuthCallback", "Callback", "Configuration"];
+
+type LoginProps = { devLoginEnabled: boolean; googleReady: boolean };
+
+function LoginContent({ devLoginEnabled, googleReady }: LoginProps) {
   const { status } = useSession();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -50,11 +58,17 @@ function LoginContent({ devLoginEnabled }: { devLoginEnabled: boolean }) {
           <h2 className="mt-4 font-serif text-3xl">Google로 시작하기</h2>
           <p className="mt-3 text-sm leading-6 text-[var(--cw-body)]">로그인은 Google 계정만 사용합니다. 역할에 맞는 관리 화면이 열립니다.</p>
           {reasonText ? <p className="mt-4 border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">{reasonText}</p> : null}
+          {!googleReady || (reason && SETUP_ERRORS.includes(reason)) ? (
+            <p className="mt-4 border border-amber-300 bg-amber-50 px-3 py-2 text-sm leading-6 text-amber-900">
+              {googleReady ? "" : "Google 로그인 설정이 아직 없습니다. "}
+              <Link href="/setup" className="font-semibold underline">설치 준비 화면</Link>에서 확인할 수 있습니다.
+            </p>
+          ) : null}
           <div className="mt-8 space-y-3">
             {devLoginEnabled ? (
               <button type="button" onClick={() => signIn("dev", { callbackUrl })} disabled={status === "loading"} className="flex min-h-12 w-full items-center justify-center gap-3 rounded-lg bg-[var(--cw-accent)] px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"><LogIn className="h-5 w-5" />테스트 계정으로 로그인</button>
             ) : null}
-            {GOOGLE_LOGIN_ENABLED && (
+            {GOOGLE_LOGIN_ENABLED && googleReady && (
               <button type="button" onClick={() => signIn("google", { callbackUrl })} disabled={status === "loading"} className="flex min-h-12 w-full items-center justify-center gap-3 rounded-lg border border-[var(--cw-border)] bg-white px-5 py-3 text-sm font-semibold text-[var(--cw-ink)] transition hover:border-[var(--cw-ink)] disabled:opacity-50"><GoogleIcon />Google로 로그인</button>
             )}
           </div>
@@ -77,10 +91,10 @@ function GoogleIcon() {
   );
 }
 
-export function LoginForm({ devLoginEnabled }: { devLoginEnabled: boolean }) {
+export function LoginForm(props: LoginProps) {
   return (
     <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[var(--cw-paper)]"><div className="h-7 w-7 animate-spin rounded-full border-2 border-[var(--cw-border)] border-t-[var(--cw-accent)]" /></div>}>
-      <LoginContent devLoginEnabled={devLoginEnabled} />
+      <LoginContent {...props} />
     </Suspense>
   );
 }
