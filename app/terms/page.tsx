@@ -1,3 +1,4 @@
+import { PublicNav } from "@/components/site/PublicNav";
 import Link from "next/link";
 import { getSiteBrand } from "@/lib/branding/site-settings";
 import { readSiteLegal } from "@/lib/legal/site-legal";
@@ -6,9 +7,7 @@ export default async function TermsPage() {
   const legal = readSiteLegal({ ...process.env, NEXT_PUBLIC_BRAND_NAME: (await getSiteBrand()).brandName });
   return (
     <main className="mx-auto min-h-screen max-w-3xl bg-[var(--cw-paper)] px-6 py-16 text-[var(--cw-ink)]">
-      <p className="text-sm">
-        <Link href="/" className="text-[var(--cw-accent)]">홈으로</Link>
-      </p>
+      <div className="flex justify-end"><PublicNav /></div>
       <h1 className="mt-6 font-serif text-4xl">이용약관</h1>
       <p className="mt-4 text-sm text-[var(--cw-muted)]">{legal.effectiveDateLine}</p>
       <div className="mt-10 space-y-8 text-sm leading-8 text-[var(--cw-body)]">

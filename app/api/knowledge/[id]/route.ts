@@ -89,7 +89,7 @@ export async function DELETE(_request: NextRequest, { params }: { params: Promis
   const role = await workspaceRoleForUser(auth.userId, current.workspace_id);
   if (!REVIEWER_ROLES.includes(role || "")) return NextResponse.json({ error: "workspace 검수 권한이 필요합니다." }, { status: 403 });
   try { await unpublishFromArchive([id]); }
-  catch { return NextResponse.json({ error: "아카이브 공개 글을 내리지 못해 삭제를 멈췄습니다." }, { status: 500 }); }
+  catch { return NextResponse.json({ error: "블로그 공개 글을 내리지 못해 삭제를 멈췄습니다." }, { status: 500 }); }
   const { error } = await supabaseAdmin.from("cw_knowledge_items").delete().eq("id", id).eq("workspace_id", current.workspace_id);
   if (error) return NextResponse.json({ error: "지식을 삭제하지 못했습니다." }, { status: 400 });
   return NextResponse.json({ deleted: true });

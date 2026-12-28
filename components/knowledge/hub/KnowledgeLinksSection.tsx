@@ -64,7 +64,7 @@ export function KnowledgeLinksSection({ itemId, refreshKey, onOpenItem, onChange
         </div>)}
       </div>}
       <div className="relative">
-        <label className="flex items-center gap-2 border border-[var(--cw-border)] bg-[var(--cw-panel)] px-3 py-2"><Search className="h-3.5 w-3.5 shrink-0 text-[var(--cw-muted)]" /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="지식 연결하기 — 제목으로 검색" className="min-w-0 flex-1 bg-transparent text-xs outline-none" />{searching && <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--cw-muted)]" />}</label>
+        <label className="flex items-center gap-2 border border-[var(--cw-border)] bg-[var(--cw-panel)] px-3 py-2"><Search className="h-3.5 w-3.5 shrink-0 text-[var(--cw-muted)]" /><input suppressHydrationWarning value={query} onChange={(e) => setQuery(e.target.value)} placeholder="지식 연결하기 — 제목으로 검색" className="min-w-0 flex-1 bg-transparent text-xs outline-none" />{searching && <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--cw-muted)]" />}</label>
         {visibleResults.length > 0 && <ul className="mt-1 max-h-56 overflow-y-auto border border-[var(--cw-border)] bg-[var(--cw-paper)]">{visibleResults.map((result) => <li key={result.id}><button type="button" onClick={() => void connect(result)} className="block w-full truncate px-3 py-2 text-left text-xs hover:bg-[var(--cw-panel)]">{result.title}</button></li>)}</ul>}
       </div>
     </div>}

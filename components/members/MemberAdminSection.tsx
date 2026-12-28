@@ -27,7 +27,7 @@ function RoleCell({ data, context }: ICellRendererParams<Member, unknown, RowAct
   if (!data) return null;
   if (context.me?.siteRole !== "representative") return <span>{ROLE_LABEL[data.siteRole]}</span>;
   return (
-    <select aria-label={`${data.name || data.email} 역할`} value={data.siteRole} onChange={(event) => context.patch(data.id, { action: "role", siteRole: event.target.value })} className={CELL_CONTROL}>
+    <select suppressHydrationWarning aria-label={`${data.name || data.email} 역할`} value={data.siteRole} onChange={(event) => context.patch(data.id, { action: "role", siteRole: event.target.value })} className={CELL_CONTROL}>
       {SITE_ROLES.map((role) => <option key={role} value={role}>{ROLE_LABEL[role]}</option>)}
     </select>
   );
@@ -164,8 +164,8 @@ export function MemberAdminSection() {
         <h2 className="font-serif text-2xl">구성원 초대</h2>
         <p className="mt-2 text-sm text-[var(--cw-body)]">초대한 이메일로 Google 로그인한 사람만 구성원이 됩니다.</p>
         <div className="mt-4 grid gap-3 md:grid-cols-[1fr_160px_auto]">
-          <input value={email} onChange={(event) => setEmail(event.target.value)} type="email" placeholder="초대할 이메일" className="min-h-12 border border-[var(--cw-border)] bg-[var(--cw-paper)] px-3 text-sm" />
-          <select value={siteRole} onChange={(event) => setSiteRole(event.target.value as SiteRole)} className="min-h-12 border border-[var(--cw-border)] bg-[var(--cw-paper)] px-3 text-sm">
+          <input suppressHydrationWarning value={email} onChange={(event) => setEmail(event.target.value)} type="email" placeholder="초대할 이메일" className="min-h-12 border border-[var(--cw-border)] bg-[var(--cw-paper)] px-3 text-sm" />
+          <select suppressHydrationWarning value={siteRole} onChange={(event) => setSiteRole(event.target.value as SiteRole)} className="min-h-12 border border-[var(--cw-border)] bg-[var(--cw-paper)] px-3 text-sm">
             <option value="staff">구성원</option>
             {me?.siteRole === "representative" ? <option value="admin">관리자</option> : null}
             {me?.siteRole === "representative" ? <option value="representative">대표</option> : null}
@@ -216,7 +216,7 @@ export function MemberAdminSection() {
       {suspendTarget ? (
         <div className="fixed inset-x-4 bottom-4 z-[80] border border-[var(--cw-border)] bg-[var(--cw-panel)] p-4 shadow-lg md:left-auto md:right-8 md:w-96">
           <label className="block text-sm font-semibold">업무를 이어받을 구성원
-            <select value={handoffToUserId} onChange={(event) => setHandoffToUserId(event.target.value)} className="mt-2 min-h-12 w-full border border-[var(--cw-border)] bg-[var(--cw-paper)] px-3 text-sm">
+            <select suppressHydrationWarning value={handoffToUserId} onChange={(event) => setHandoffToUserId(event.target.value)} className="mt-2 min-h-12 w-full border border-[var(--cw-border)] bg-[var(--cw-paper)] px-3 text-sm">
               <option value="">선택하세요</option>
               {successors.map((member) => <option key={member.id} value={member.id}>{member.name || member.email}</option>)}
             </select>

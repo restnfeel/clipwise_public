@@ -107,7 +107,7 @@ function ProviderCredentialCard({ status, onChange }: { status: SourceCredential
         const registered = field.secret && Boolean(status.fingerprints[field.key]);
         return <label key={field.key} className="block text-sm">
           <span className="font-semibold">{field.label}{field.required ? <span className="text-[var(--cw-accent)]"> *</span> : null}{field.secret ? <span className="ml-2 text-xs font-normal text-[var(--cw-muted)]">입력 전용 · 저장 후 표시 안 함</span> : null}</span>
-          <input
+          <input suppressHydrationWarning
             type={field.secret ? "password" : "text"}
             autoComplete={field.secret ? "new-password" : "off"}
             spellCheck={false}

@@ -1,4 +1,4 @@
-/** 공개 아카이브 본문용 마크다운 → HTML. HTML을 먼저 이스케이프하므로 dangerouslySetInnerHTML에 넣어도 된다. */
+/** 블로그 본문용 마크다운 → HTML. HTML을 먼저 이스케이프하므로 dangerouslySetInnerHTML에 넣어도 된다. */
 
 const ESCAPES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 const SAFE_URL = /^https?:\/\/[^\s"'<>]+$/i;

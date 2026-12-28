@@ -8,7 +8,7 @@
 |---|---|
 | `page.tsx`, `login/`, `invite/`, `terms/`, `privacy/`, `setup/` | 공개 화면 |
 | `dashboard/**` | 로그인 화면. 모두 같은 셸 사용 |
-| `blog/**` | 공개 아카이브(로그인 없이 열림) |
+| `blog/**` | 블로그(로그인 없이 열림) |
 | `mcp-auth/` | MCP OAuth 인가 시 인증키 입력 화면 |
 | `api/**` | 서버 진입점. 브라우저와 MCP 클라이언트가 부르는 유일한 서버 경로 |
 | `.well-known/**` | OAuth 메타데이터. 외부 계약이므로 형식을 바꾸지 않음 |

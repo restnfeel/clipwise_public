@@ -1,4 +1,4 @@
-/** 지식 1건을 공개 아카이브 글(cw_blog_posts) 필드로 바꾼다. 순수 함수. */
+/** 지식 1건을 블로그 글(cw_blog_posts) 필드로 바꾼다. 순수 함수. */
 
 export type ArchiveSourceItem = {
   title: string;

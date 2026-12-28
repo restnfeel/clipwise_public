@@ -103,7 +103,7 @@ export default function KnowledgeGraphView({ graph, activeId, onOpen }: Props) {
     <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-[var(--cw-border)] px-4 py-3 text-xs text-[var(--cw-muted)]">
       <span className="inline-flex items-center gap-1.5"><svg width="22" height="6" aria-hidden><line x1="0" y1="3" x2="22" y2="3" stroke="var(--cw-accent)" strokeWidth="2" /></svg>확정 연결</span>
       <span className="inline-flex items-center gap-1.5"><svg width="22" height="6" aria-hidden><line x1="0" y1="3" x2="22" y2="3" stroke="var(--cw-accent)" strokeWidth="1.5" strokeDasharray="4 3" /></svg>AI 제안</span>
-      <label className="inline-flex cursor-pointer items-center gap-1.5"><input type="checkbox" checked={showTags} onChange={(e) => setShowTags(e.target.checked)} className="accent-[var(--cw-accent)]" />같은 태그 선</label>
+      <label className="inline-flex cursor-pointer items-center gap-1.5"><input suppressHydrationWarning type="checkbox" checked={showTags} onChange={(e) => setShowTags(e.target.checked)} className="accent-[var(--cw-accent)]" />같은 태그 선</label>
       <span className="ml-auto">점 크기 = 연결 수 · 휠로 확대, 끌어서 이동{graph.truncated ? " · 최근 300건만 표시합니다." : ""}</span>
       <button type="button" onClick={resetView} className="border border-[var(--cw-border)] px-2 py-1 font-semibold text-[var(--cw-ink)]">맞춤</button>
     </div>

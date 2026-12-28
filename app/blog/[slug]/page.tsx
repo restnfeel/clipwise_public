@@ -1,10 +1,9 @@
+import { PublicNav } from "@/components/site/PublicNav";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Footer } from "@/components/Footer";
 import { BlogPostDetailShell } from "@/components/blog/BlogPostDetailShell";
-import { CwAuthNav } from "@/components/cw/CwAuthNav";
-import { CwMobileNav } from "@/components/cw/CwMobileNav";
 import { CwThemeToggle } from "@/components/cw/CwThemeToggle";
 import { renderSafeMarkdown } from "@/lib/blog/safe-markdown";
 import { getPublishedPost } from "@/lib/blog/workspace-archive";
@@ -35,7 +34,7 @@ export async function generateMetadata({
   }
 
   return {
-    title: `${post.title} | ${brand.brandName} 지식`,
+    title: `${post.title} | ${brand.brandName} 블로그`,
     description: post.excerpt || post.content.substring(0, 160),
   };
 }
@@ -61,7 +60,7 @@ export default async function BlogPostPage({
             // eslint-disable-next-line @next/next/no-img-element
             <img src={brand.logoUrl} alt="" className="h-8 w-8 rounded-full object-cover" />
           ) : null}{brand.brandName}</Link>
-          <div className="flex items-center gap-3"><div className="hidden sm:block"><CwAuthNav /></div><CwThemeToggle /><CwMobileNav /></div>
+          <div className="flex items-center gap-3"><PublicNav /><CwThemeToggle /></div>
         </div>
       </header>
       <div className="relative min-h-screen bg-[var(--cw-paper)]">
@@ -86,13 +85,7 @@ export default async function BlogPostPage({
                       })}
                     </time>
                     <span className="text-stone-300">·</span>
-                    {post.workspace ? (
-                      <Link href={`/blog/workspace/${post.workspace.id}`} className="font-accent text-brand-600 font-medium hover:underline">
-                        {post.workspace.displayName}
-                      </Link>
-                    ) : (
-                      <span className="font-accent text-brand-600 font-medium">{brand.brandName}</span>
-                    )}
+                    <Link href="/blog" className="font-accent text-brand-600 font-medium hover:underline">블로그</Link>
                   </div>
                 </header>
 

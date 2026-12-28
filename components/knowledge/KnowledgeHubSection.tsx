@@ -167,8 +167,8 @@ export function KnowledgeHubSection() {
         <Brain className="hidden h-12 w-12 text-[var(--cw-accent)] md:block" />
       </div>
       <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-        <label className="flex min-w-0 flex-1 items-center gap-2 border border-[var(--cw-border)] bg-[var(--cw-paper)] px-3 py-3"><Search className="h-4 w-4 shrink-0 text-[var(--cw-muted)]" /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="제목·요약·원문 검색" className="min-w-0 flex-1 bg-transparent text-sm outline-none" /></label>
-        <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="상태" className="border border-[var(--cw-border)] bg-[var(--cw-paper)] px-3 py-3 text-sm"><option value="">전체 상태</option><option value="draft">초안</option><option value="reviewed">검토됨</option><option value="published">공유됨</option></select>
+        <label className="flex min-w-0 flex-1 items-center gap-2 border border-[var(--cw-border)] bg-[var(--cw-paper)] px-3 py-3"><Search className="h-4 w-4 shrink-0 text-[var(--cw-muted)]" /><input suppressHydrationWarning value={query} onChange={(e) => setQuery(e.target.value)} placeholder="제목·요약·원문 검색" className="min-w-0 flex-1 bg-transparent text-sm outline-none" /></label>
+        <select suppressHydrationWarning value={status} onChange={(e) => setStatus(e.target.value)} aria-label="상태" className="border border-[var(--cw-border)] bg-[var(--cw-paper)] px-3 py-3 text-sm"><option value="">전체 상태</option><option value="draft">초안</option><option value="reviewed">검토됨</option><option value="published">공유됨</option></select>
         <button type="button" onClick={() => void runBatch()} disabled={batchRunning || Boolean(hubError)} className="inline-flex items-center justify-center gap-1.5 border border-[var(--cw-accent)] px-4 py-3 text-sm font-semibold text-[var(--cw-accent)] hover:bg-[var(--cw-accent)] hover:text-white disabled:opacity-50">
           {batchRunning ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
           {batchRunning ? "AI 정리 중…" : `AI 정리${graph.needsEnrich ? ` (미정리 ${graph.needsEnrich}건)` : ""}`}

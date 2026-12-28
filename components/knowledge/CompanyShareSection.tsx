@@ -130,7 +130,7 @@ export function CompanyShareSection({ items, onChanged }: { items: KnowledgeItem
             <button type="button" disabled={busyId === request.id} onClick={() => { setRejectTarget(request); setRejectReason(""); }} className="border border-[var(--cw-border)] px-3 py-2 text-xs font-semibold disabled:opacity-50">반려</button>
           </div>
           {rejectTarget?.id === request.id && <div className="mt-3 space-y-2">
-            <label className="block text-sm">반려 사유<textarea value={rejectReason} onChange={(event) => setRejectReason(event.target.value)} className="mt-2 min-h-24 w-full border border-[var(--cw-border)] bg-[var(--cw-panel)] p-2 text-sm" /></label>
+            <label className="block text-sm">반려 사유<textarea suppressHydrationWarning value={rejectReason} onChange={(event) => setRejectReason(event.target.value)} className="mt-2 min-h-24 w-full border border-[var(--cw-border)] bg-[var(--cw-panel)] p-2 text-sm" /></label>
             <div className="flex flex-col gap-2 sm:flex-row">
               <button type="button" disabled={busyId === request.id || !rejectReason.trim()} onClick={() => void review(request, "rejected", rejectReason)} className="border border-[var(--cw-border)] px-3 py-2 text-xs font-semibold disabled:opacity-50">반려하기</button>
               <button type="button" onClick={() => { setRejectTarget(null); setRejectReason(""); }} className="border border-[var(--cw-border)] px-3 py-2 text-xs font-semibold">취소</button>

@@ -8,7 +8,7 @@ type Params = { params: Promise<{ id: string }> };
 function failure(error: unknown) {
   if (error instanceof ArchiveError) return NextResponse.json({ error: error.message, code: error.code }, { status: error.status });
   console.error("[knowledge-archive] 처리 실패", error instanceof Error ? error.message : error);
-  return NextResponse.json({ error: "아카이브 처리에 실패했습니다." }, { status: 500 });
+  return NextResponse.json({ error: "블로그 처리에 실패했습니다." }, { status: 500 });
 }
 
 async function userOrError() {

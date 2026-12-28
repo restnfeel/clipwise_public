@@ -132,7 +132,7 @@ export function CwProfileSection() {
           <div className="space-y-5 p-6">
             {editing ? (
               <div className="flex flex-col gap-3 sm:flex-row">
-                <input
+                <input suppressHydrationWarning
                   type="text"
                   value={draftName}
                   onChange={(event) => setDraftName(event.target.value)}

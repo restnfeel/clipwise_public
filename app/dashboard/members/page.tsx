@@ -4,13 +4,13 @@ import { MoonStar } from "lucide-react";
 import { CwMobileNav } from "@/components/cw/CwMobileNav";
 import { CwThemeToggle } from "@/components/cw/CwThemeToggle";
 import { Footer } from "@/components/Footer";
-import { requireAuth } from "@/lib/auth/route-guard";
+import { requireManager } from "@/lib/auth/route-guard";
 import { CwPageHero } from "@/components/cw/CwPageHero";
 import { getSiteBrand } from "@/lib/branding/site-settings";
 import { MemberAdminSection } from "@/components/members/MemberAdminSection";
 
 export default async function MembersPage() {
-  await requireAuth();
+  await requireManager();
   const brand = await getSiteBrand();
   return (
     <main className="min-h-screen bg-[var(--cw-paper)] text-[var(--cw-ink)]">

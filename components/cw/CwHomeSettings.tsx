@@ -29,6 +29,7 @@ const WORDS = {
 export function CwHomeSettings() {
   const router = useRouter();
   const [home, setHome] = useState<HomeContent | null>(null);
+  const [savedHome, setSavedHome] = useState<HomeContent | null>(null);
   const [canPublish, setCanPublish] = useState(false);
   const [denied, setDenied] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -44,6 +45,7 @@ export function CwHomeSettings() {
         if (!response.ok) throw new Error();
         const body = await response.json();
         setHome(body.home);
+        setSavedHome(body.home);
         setCanPublish(Boolean(body.canPublish));
       })
       .catch(() => notice.error("첫 화면 내용을 읽지 못했습니다."));
@@ -52,6 +54,7 @@ export function CwHomeSettings() {
   if (denied) return <p className="mt-10 text-sm text-[var(--cw-muted)]">홍보 홈은 대표와 관리자만 편집할 수 있습니다.</p>;
   if (!home) return null;
   const words = WORDS[home.type];
+  const dirty = JSON.stringify(home) !== JSON.stringify(savedHome);
   const set = <K extends keyof HomeContent>(key: K, value: HomeContent[K]) => setHome({ ...home, [key]: value });
   const point = (index: number) => home.points[index] ?? { title: "", text: "" };
   const faq = (index: number) => home.faq[index] ?? { q: "", a: "" };
@@ -62,8 +65,8 @@ export function CwHomeSettings() {
     <label className="block text-sm font-semibold">
       {label}
       {rows
-        ? <textarea value={home[key]} onChange={(e) => set(key, e.target.value)} maxLength={max} rows={rows} placeholder={placeholder} className={input} />
-        : <input value={home[key]} onChange={(e) => set(key, e.target.value)} maxLength={max} placeholder={placeholder} className={input} />}
+        ? <textarea suppressHydrationWarning value={home[key]} onChange={(e) => set(key, e.target.value)} maxLength={max} rows={rows} placeholder={placeholder} className={input} />
+        : <input suppressHydrationWarning value={home[key]} onChange={(e) => set(key, e.target.value)} maxLength={max} placeholder={placeholder} className={input} />}
     </label>
   );
 
@@ -75,6 +78,7 @@ export function CwHomeSettings() {
       const body = await response.json();
       if (!response.ok) throw new Error(body.error);
       setHome(body.home || next);
+      setSavedHome(body.home || next);
       notice.success(next.published && canPublish && published ? "홈 화면을 공개했습니다." : "초안으로 저장했습니다.");
       router.refresh();
     } catch (error) {
@@ -111,7 +115,7 @@ export function CwHomeSettings() {
           <div className="mt-2 flex items-center gap-4">
             <label className="cursor-pointer border border-[var(--cw-border)] px-4 py-3">
               사진 고르기
-              <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(event) => {
+              <input suppressHydrationWarning type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(event) => {
                 const file = event.target.files?.[0];
                 event.target.value = "";
                 if (file) void toPhotoDataUrl(file).then((url) => set("heroImage", url)).catch(() => notice.error("사진을 읽지 못했습니다."));
@@ -125,8 +129,8 @@ export function CwHomeSettings() {
         <p className="text-sm font-semibold">{words.points} (최대 3개)</p>
         {[0, 1, 2].map((i) => (
           <div key={i}>
-            <input value={point(i).title} onChange={(e) => setPoint(i, { title: e.target.value })} maxLength={40} placeholder={`${i + 1}. 제목`} aria-label={`${words.points} ${i + 1} 제목`} className={input} />
-            <input value={point(i).text} onChange={(e) => setPoint(i, { text: e.target.value })} maxLength={200} placeholder="설명" aria-label={`${words.points} ${i + 1} 설명`} className={input} />
+            <input suppressHydrationWarning value={point(i).title} onChange={(e) => setPoint(i, { title: e.target.value })} maxLength={40} placeholder={`${i + 1}. 제목`} aria-label={`${words.points} ${i + 1} 제목`} className={input} />
+            <input suppressHydrationWarning value={point(i).text} onChange={(e) => setPoint(i, { text: e.target.value })} maxLength={200} placeholder="설명" aria-label={`${words.points} ${i + 1} 설명`} className={input} />
           </div>
         ))}
         {field(words.records, "records", 1500, 4, "한 줄에 하나씩")}
@@ -138,8 +142,8 @@ export function CwHomeSettings() {
         {[0, 1, 2, 3, 4].map((i) => (
           <details key={i} open={i === 0 || Boolean(faq(i).q)}>
             <summary className="cursor-pointer text-sm text-[var(--cw-muted)]">질문 {i + 1}</summary>
-            <input value={faq(i).q} onChange={(e) => setFaq(i, { q: e.target.value })} maxLength={120} placeholder="질문" aria-label={`질문 ${i + 1}`} className={input} />
-            <textarea value={faq(i).a} onChange={(e) => setFaq(i, { a: e.target.value })} maxLength={600} rows={2} placeholder="답" aria-label={`답 ${i + 1}`} className={input} />
+            <input suppressHydrationWarning value={faq(i).q} onChange={(e) => setFaq(i, { q: e.target.value })} maxLength={120} placeholder="질문" aria-label={`질문 ${i + 1}`} className={input} />
+            <textarea suppressHydrationWarning value={faq(i).a} onChange={(e) => setFaq(i, { a: e.target.value })} maxLength={600} rows={2} placeholder="답" aria-label={`답 ${i + 1}`} className={input} />
           </details>
         ))}
       </div>
@@ -163,6 +167,7 @@ export function CwHomeSettings() {
             : <button type="button" disabled={saving} onClick={requestPublish} className="bg-[var(--cw-accent)] px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">공개</button>
         ) : <p className="self-center text-sm text-[var(--cw-muted)]">공개와 비공개 전환은 대표만 합니다.</p>}
       </div>
+      {dirty ? <p role="status" className="text-sm font-semibold text-[var(--cw-accent)]">아직 저장하지 않은 변경이 있습니다. 미리보기에는 저장한 내용만 보입니다.</p> : null}
       <a href="/" target="_blank" rel="noopener noreferrer" className="inline-block text-sm font-semibold text-[var(--cw-accent)]">홈 화면 미리보기</a>
       <ConfirmDialog
         isOpen={confirmPublish}

@@ -64,7 +64,7 @@ export function CwSiteSettings() {
     <form onSubmit={save} className="mt-8 max-w-xl space-y-6 border border-[var(--cw-border)] bg-[var(--cw-panel)] p-5 md:p-8">
       <label className="block text-sm font-semibold">
         사이트 이름
-        <input value={name} onChange={(event) => setName(event.target.value)} maxLength={40} placeholder={branding.brandName} className="mt-2 w-full border border-[var(--cw-border)] bg-[var(--cw-paper)] px-3 py-3 text-base font-normal text-[var(--cw-ink)]" />
+        <input suppressHydrationWarning value={name} onChange={(event) => setName(event.target.value)} maxLength={40} placeholder={branding.brandName} className="mt-2 w-full border border-[var(--cw-border)] bg-[var(--cw-paper)] px-3 py-3 text-base font-normal text-[var(--cw-ink)]" />
         <span className="mt-2 block text-xs font-normal text-[var(--cw-muted)]">비워 두면 기본 이름을 씁니다.</span>
       </label>
       <div className="text-sm font-semibold">
@@ -74,7 +74,7 @@ export function CwSiteSettings() {
           {preview ? <img src={preview} alt="로고 미리보기" className="h-16 w-16 rounded-full border border-[var(--cw-border)] object-cover" /> : <span className="text-sm font-normal text-[var(--cw-ink)]">{name.trim() || branding.brandName}</span>}
           <label className="cursor-pointer border border-[var(--cw-border)] px-4 py-3">
             그림 고르기
-            <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(event) => {
+            <input suppressHydrationWarning type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(event) => {
               const file = event.target.files?.[0];
               event.target.value = "";
               if (file) void toLogoDataUrl(file).then(setLogo).catch(() => notice.error("그림을 읽지 못했습니다."));

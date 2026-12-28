@@ -5,7 +5,8 @@ import { Suspense, useEffect } from "react";
 import { signIn, useSession } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, LogIn, Sparkles } from "lucide-react";
+import { PublicNav } from "@/components/site/PublicNav";
+import { LogIn, Sparkles } from "lucide-react";
 import { GOOGLE_LOGIN_ENABLED } from "@/lib/auth-features";
 import { useCwBranding } from "@/components/cw/CwBrandingProvider";
 
@@ -36,7 +37,7 @@ function LoginContent({ devLoginEnabled }: { devLoginEnabled: boolean }) {
           <BrandMark><span className="grid h-8 w-8 place-items-center rounded-full bg-[var(--cw-accent)] text-white"><Sparkles className="h-4 w-4" /></span></BrandMark>
           {branding.brandName}
         </Link>
-        <Link href="/" className="inline-flex items-center gap-2 text-sm text-[var(--cw-muted)] hover:text-[var(--cw-accent)]"><ArrowLeft className="h-4 w-4" /> 홈으로</Link>
+        <PublicNav />
       </div>
       <div className="mx-auto grid min-h-[calc(100vh-100px)] max-w-6xl items-center gap-12 py-12 lg:grid-cols-[1fr_420px]">
         <section className="hidden lg:block">

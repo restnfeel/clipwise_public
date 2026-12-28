@@ -102,9 +102,9 @@ export function SourceDocumentList({ provider, reloadKey = 0, emptyMessage = "�
 
   return <section className="border border-[var(--cw-border)] bg-[var(--cw-panel)] lg:border-0 lg:bg-transparent">
     <div className="flex flex-col gap-3 border-b border-[var(--cw-border)] p-5 sm:flex-row sm:flex-wrap lg:px-0">
-      <div className="relative min-w-0 flex-1"><Search className="absolute left-3 top-3 h-4 w-4 text-[var(--cw-muted)]" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="원본 제목이나 내용 검색" className="w-full border border-[var(--cw-border)] bg-[var(--cw-paper)] py-2.5 pl-9 pr-3 text-sm outline-none focus:border-[var(--cw-accent)]" /></div>
+      <div className="relative min-w-0 flex-1"><Search className="absolute left-3 top-3 h-4 w-4 text-[var(--cw-muted)]" /><input suppressHydrationWarning value={query} onChange={(event) => setQuery(event.target.value)} placeholder="원본 제목이나 내용 검색" className="w-full border border-[var(--cw-border)] bg-[var(--cw-paper)] py-2.5 pl-9 pr-3 text-sm outline-none focus:border-[var(--cw-accent)]" /></div>
       {providerLabel && onClearProvider ? <button type="button" onClick={onClearProvider} className="self-center text-xs font-semibold text-[var(--cw-accent)]">{providerLabel}만 보는 중 · 전체 보기</button> : null}
-      <label className="inline-flex items-center gap-2 self-center text-xs text-[var(--cw-body)]"><input type="checkbox" checked={showExcluded} onChange={(event) => setShowExcluded(event.target.checked)} /> 제외한 원본 보기 ({excludedCount.toLocaleString("ko-KR")})</label>
+      <label className="inline-flex items-center gap-2 self-center text-xs text-[var(--cw-body)]"><input suppressHydrationWarning type="checkbox" checked={showExcluded} onChange={(event) => setShowExcluded(event.target.checked)} /> 제외한 원본 보기 ({excludedCount.toLocaleString("ko-KR")})</label>
       <span className="self-center text-xs text-[var(--cw-muted)]">{visibleDocuments.length.toLocaleString("ko-KR")}건</span>
       <CwRefreshButton onRefresh={() => void load()} loading={loading} label="원본 목록 새로고침" className="py-2.5" />
     </div>

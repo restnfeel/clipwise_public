@@ -41,7 +41,7 @@ function TagsCell({ data }: CustomCellRendererProps<KnowledgeItem>) {
 function StatusCell({ value, data }: CustomCellRendererProps<KnowledgeItem, string>) {
   return <div className="flex flex-col items-start gap-1 py-2">
     <span className={`inline-block whitespace-nowrap border px-2 py-0.5 text-xs font-semibold leading-5 ${STATUS_STYLES[value || ""] || "border-[var(--cw-border)] text-[var(--cw-muted)]"}`}>{STATUS_LABELS[value || ""] || value}</span>
-    {data?.archive?.status === "published" && <span className="inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-semibold text-[var(--cw-accent)]"><Globe className="h-3 w-3" />아카이브</span>}
+    {data?.archive?.status === "published" && <span className="inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-semibold text-[var(--cw-accent)]"><Globe className="h-3 w-3" />블로그</span>}
   </div>;
 }
 
@@ -110,7 +110,7 @@ export function KnowledgeListView({ items, categories, activeId, loading, onOpen
     </div>
     {mode === "table" && selected.length > 0 && <div className="flex flex-wrap items-center gap-2 border border-[var(--cw-accent)] bg-[var(--cw-panel)] px-4 py-3 text-sm">
       <span className="font-semibold text-[var(--cw-ink)]">{selected.length}건 선택</span>
-      <select value={target} onChange={(e) => setTarget(e.target.value)} aria-label="지정할 분류" className="ml-auto border border-[var(--cw-border)] bg-[var(--cw-paper)] px-2 py-2 text-xs">
+      <select suppressHydrationWarning value={target} onChange={(e) => setTarget(e.target.value)} aria-label="지정할 분류" className="ml-auto border border-[var(--cw-border)] bg-[var(--cw-paper)] px-2 py-2 text-xs">
         <option value="">분류 선택…</option>
         {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
         <option value="none">미분류로 되돌리기</option>

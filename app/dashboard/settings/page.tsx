@@ -6,12 +6,12 @@ import { CwHomeSettings } from "@/components/cw/CwHomeSettings";
 import { CwSiteSettings } from "@/components/cw/CwSiteSettings";
 import { CwThemeToggle } from "@/components/cw/CwThemeToggle";
 import { Footer } from "@/components/Footer";
-import { requireAuth } from "@/lib/auth/route-guard";
+import { requireManager } from "@/lib/auth/route-guard";
 import { CwPageHero } from "@/components/cw/CwPageHero";
 import { getSiteBrand } from "@/lib/branding/site-settings";
 
 export default async function SiteSettingsPage() {
-  await requireAuth();
+  await requireManager();
   const brand = await getSiteBrand();
 
   return (

@@ -29,7 +29,7 @@ function McpAuthForm() {
         <h1 className="mt-4 font-serif text-3xl">MCP 연결 인증</h1>
         <p className="mt-4 text-sm leading-7 text-[#62584f]">MCP 메뉴에서 직접 발급한 인증키를 입력하면 연결한 에이전트 작업을 계속할 수 있습니다.</p>
         <form onSubmit={submit} className="mt-7 space-y-4">
-          <label className="block text-sm font-semibold">인증키<input value={key} onChange={(event) => setKey(event.target.value)} required autoFocus type="password" placeholder="cw_mcp_..." className="mt-2 w-full rounded-lg border border-[#cfc4b5] bg-white px-3 py-3 font-mono text-sm outline-none focus:border-[#9a6b32]" /></label>
+          <label className="block text-sm font-semibold">인증키<input suppressHydrationWarning value={key} onChange={(event) => setKey(event.target.value)} required autoFocus type="password" placeholder="cw_mcp_..." className="mt-2 w-full rounded-lg border border-[#cfc4b5] bg-white px-3 py-3 font-mono text-sm outline-none focus:border-[#9a6b32]" /></label>
           {error && <p className="text-sm text-red-700">{error}</p>}
           <button disabled={loading} className="w-full rounded-lg bg-[#9a6b32] px-4 py-3 font-semibold text-white disabled:opacity-50">{loading ? "확인 중..." : "MCP 연결 계속하기"}</button>
         </form>

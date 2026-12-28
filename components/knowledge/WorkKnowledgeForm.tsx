@@ -43,11 +43,11 @@ export function WorkKnowledgeForm({ onSaved }: { onSaved: () => void }) {
       <h3 className="font-serif text-2xl">새 업무 지식</h3>
       <p className="mt-2 text-sm leading-7 text-[var(--cw-body)]">회의, 결정, 할 일, 노하우처럼 회사 일에 필요한 내용만 남깁니다. 저장한 내용은 대표와 관리자가 볼 수 있습니다.</p>
       <div className="mt-4 grid gap-3">
-        <input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="제목" className="min-h-11 border border-[var(--cw-border)] bg-[var(--cw-paper)] px-3 text-sm" />
-        <select value={type} onChange={(event) => setType(event.target.value as WorkKnowledgeType)} aria-label="종류" className="min-h-11 border border-[var(--cw-border)] bg-[var(--cw-paper)] px-3 text-sm">
+        <input suppressHydrationWarning value={title} onChange={(event) => setTitle(event.target.value)} placeholder="제목" className="min-h-11 border border-[var(--cw-border)] bg-[var(--cw-paper)] px-3 text-sm" />
+        <select suppressHydrationWarning value={type} onChange={(event) => setType(event.target.value as WorkKnowledgeType)} aria-label="종류" className="min-h-11 border border-[var(--cw-border)] bg-[var(--cw-paper)] px-3 text-sm">
           {WORK_KNOWLEDGE_TYPES.map((value) => <option key={value} value={value}>{WORK_KNOWLEDGE_TYPE_LABEL[value]}</option>)}
         </select>
-        <textarea value={body} onChange={(event) => setBody(event.target.value)} placeholder="내용" rows={4} className="border border-[var(--cw-border)] bg-[var(--cw-paper)] px-3 py-2 text-sm" />
+        <textarea suppressHydrationWarning value={body} onChange={(event) => setBody(event.target.value)} placeholder="내용" rows={4} className="border border-[var(--cw-border)] bg-[var(--cw-paper)] px-3 py-2 text-sm" />
         <button type="button" onClick={() => void save()} disabled={saving || !title.trim() || !body.trim()} className="inline-flex min-h-11 items-center justify-center gap-2 border border-[var(--cw-accent)] bg-[var(--cw-accent)] px-4 text-sm font-semibold text-white disabled:opacity-50">
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
           {saving ? "저장 중…" : "내 업무 지식에 저장"}

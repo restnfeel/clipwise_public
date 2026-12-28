@@ -15,7 +15,7 @@ type Props = {
   itemId: string;
   initial: KnowledgeItem | null;
   categories: KnowledgeCategory[];
-  /** 이 워크스페이스의 검수 역할(또는 플랫폼 관리자)일 때만 아카이브 공개 버튼을 보인다. */
+  /** 이 워크스페이스의 검수 역할(또는 플랫폼 관리자)일 때만 블로그 공개 버튼을 보인다. */
   canReview: boolean;
   onClose: () => void;
   onOpenItem: (id: string) => void;
@@ -103,12 +103,12 @@ export function KnowledgeDetailDrawer({ itemId, initial, categories, canReview, 
   const setArchive = async (publish: boolean) => {
     setConfirmArchive(false);
     setArchiving(true);
-    const fallback = publish ? "아카이브에 공개하지 못했습니다." : "아카이브에서 내리지 못했습니다.";
+    const fallback = publish ? "블로그에 공개하지 못했습니다." : "블로그에서 내리지 못했습니다.";
     try {
       const result = await hubFetch<{ archive: KnowledgeItem["archive"] }>(`/api/knowledge/${item.id}/archive`, { method: publish ? "POST" : "DELETE" }, fallback);
       const next = { ...item, archive: result.archive };
       setItem(next); onChanged(next);
-      notice.success(publish ? "지식 아카이브에 공개했습니다." : "지식 아카이브에서 내렸습니다.");
+      notice.success(publish ? "블로그에 공개했습니다." : "블로그에서 내렸습니다.");
     } catch (error) { notice.error(errorMessage(error, fallback)); }
     finally { setArchiving(false); }
   };
@@ -138,17 +138,17 @@ export function KnowledgeDetailDrawer({ itemId, initial, categories, canReview, 
       <button type="button" onClick={() => void enrich()} disabled={enriching} className={subtle}>{enriching ? <Loader2 className="h-3 w-3 animate-spin" /> : <Sparkles className="h-3 w-3" />} {enriching ? "AI 정리 중…" : "AI 정리"}</button>
       {item.status === "draft" && <button type="button" onClick={() => void review("reviewed")} className={primary}><Check className="h-3 w-3" /> 검토 완료로 표시</button>}
       {item.status === "reviewed" && <><button type="button" onClick={() => void review("draft")} className={subtle}><Undo2 className="h-3 w-3" /> 검토 취소</button><button type="button" onClick={() => void review("published")} className={primary}>에이전트에 공유하기</button></>}
-      {item.status === "published" && canReview && (archived
-        ? <button type="button" onClick={() => void setArchive(false)} disabled={archiving} className={subtle}>{archiving ? <Loader2 className="h-3 w-3 animate-spin" /> : <Undo2 className="h-3 w-3" />} 아카이브에서 내리기</button>
-        : <button type="button" onClick={() => setConfirmArchive(true)} disabled={archiving} className={subtle}>{archiving ? <Loader2 className="h-3 w-3 animate-spin" /> : <Globe className="h-3 w-3" />} 아카이브에 공개</button>)}
+      {item.status === "published" && canReview && (item.knowledge_scope === "company" || archived) && (archived
+        ? <button type="button" onClick={() => void setArchive(false)} disabled={archiving} className={subtle}>{archiving ? <Loader2 className="h-3 w-3 animate-spin" /> : <Undo2 className="h-3 w-3" />} 블로그에서 내리기</button>
+        : <button type="button" onClick={() => setConfirmArchive(true)} disabled={archiving} className={subtle}>{archiving ? <Loader2 className="h-3 w-3 animate-spin" /> : <Globe className="h-3 w-3" />} 블로그에 공개</button>)}
       {item.status === "published" && <button type="button" onClick={() => void review("reviewed")} className={subtle}><Undo2 className="h-3 w-3" /> 공유 취소</button>}
     </>}
   >
-    {archived && item.archive && <a href={`/blog/${item.archive.slugid}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 border border-[var(--cw-accent)] px-4 py-3 text-sm font-semibold text-[var(--cw-accent)] hover:bg-[var(--cw-panel)]"><Globe className="h-4 w-4" /> 지식 아카이브 공개 중<ExternalLink className="ml-auto h-4 w-4" /></a>}
+    {archived && item.archive && <a href={`/blog/${item.archive.slugid}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 border border-[var(--cw-accent)] px-4 py-3 text-sm font-semibold text-[var(--cw-accent)] hover:bg-[var(--cw-panel)]"><Globe className="h-4 w-4" /> 블로그 공개 중<ExternalLink className="ml-auto h-4 w-4" /></a>}
     {archived && item.knowledge_scope === "company" && (siteRole === "representative" || siteRole === "admin") && <label className="block border border-[var(--cw-border)] bg-[var(--cw-panel)] p-4">
       <span className={sectionTitle}>홈 화면에 보일 칸</span>
       <p className="mt-2 text-xs text-[var(--cw-muted)]">올리기 전에 사람 이름, 내부 결정, 할 일이 없는지 확인합니다.</p>
-      <select value={item.home_section || ""} disabled={saving} onChange={(e) => {
+      <select suppressHydrationWarning value={item.home_section || ""} disabled={saving} onChange={(e) => {
         const next = e.target.value || null;
         if (next) setPendingHomeSection(next);
         else void setHomeSection(null);
@@ -162,7 +162,7 @@ export function KnowledgeDetailDrawer({ itemId, initial, categories, canReview, 
         <p className={sectionTitle}>분류</p>
         <div className="mt-2 flex items-center gap-2">
           <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: categoryHex(item.category?.color) }} />
-          <select value={item.category_id || ""} disabled={saving} onChange={(e) => void patch({ categoryId: e.target.value || null }, "분류를 바꿨습니다.")} aria-label="분류" className="min-w-0 flex-1 border border-[var(--cw-border)] bg-[var(--cw-paper)] px-2 py-2 text-sm">
+          <select suppressHydrationWarning value={item.category_id || ""} disabled={saving} onChange={(e) => void patch({ categoryId: e.target.value || null }, "분류를 바꿨습니다.")} aria-label="분류" className="min-w-0 flex-1 border border-[var(--cw-border)] bg-[var(--cw-paper)] px-2 py-2 text-sm">
             <option value="">미분류</option>
             {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
           </select>
@@ -174,7 +174,7 @@ export function KnowledgeDetailDrawer({ itemId, initial, categories, canReview, 
         <p className={sectionTitle}>태그{item.topics_source === "user" ? " · 사용자 지정" : item.topics_source === "ai" ? " · AI 추출" : ""}</p>
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
           {item.topics.map((topic) => <span key={topic} className="inline-flex items-center gap-1 bg-[var(--cw-paper)] px-2 py-1 text-xs text-[var(--cw-ink)]">#{topic}<button type="button" disabled={saving} onClick={() => void patch({ topics: item.topics.filter((value) => value !== topic) }, "태그를 지웠습니다.")} aria-label={`${topic} 태그 지우기`} className="text-[var(--cw-muted)] hover:text-red-600"><X className="h-3 w-3" /></button></span>)}
-          <input value={tagDraft} onChange={(e) => setTagDraft(e.target.value)} disabled={saving} maxLength={30} placeholder="+ 태그" aria-label="태그 추가"
+          <input suppressHydrationWarning value={tagDraft} onChange={(e) => setTagDraft(e.target.value)} disabled={saving} maxLength={30} placeholder="+ 태그" aria-label="태그 추가"
             onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) { e.preventDefault(); addTag(); } }}
             className="w-28 border border-dashed border-[var(--cw-border)] bg-transparent px-2 py-1 text-xs outline-none focus:border-[var(--cw-accent)]" />
         </div>
@@ -185,7 +185,7 @@ export function KnowledgeDetailDrawer({ itemId, initial, categories, canReview, 
     <KnowledgeLinksSection itemId={item.id} refreshKey={linksKey} onOpenItem={onOpenItem} onChanged={() => onChanged()} />
     {item.decisions?.length > 0 && <section><p className={sectionTitle}>결정</p><ul className="mt-2 list-disc space-y-1 pl-5">{item.decisions.map((value) => <li key={value}>{value}</li>)}</ul></section>}
     {item.action_items?.length > 0 && <section><p className={sectionTitle}>할 일</p><ul className="mt-2 space-y-1">{item.action_items.map((value) => <li key={value.task}>□ {value.task}{value.owner ? ` · ${value.owner}` : ""}</li>)}</ul></section>}
-    <ConfirmDialog isOpen={confirmArchive} title="지식 아카이브에 공개" message={`"${item.title}" 지식을 로그인 없이 누구나 볼 수 있는 지식 아카이브에 공개합니다. 요약·결정·할 일이 실리고, 회의 원문은 싣지 않습니다. 공유를 취소하면 아카이브에서도 내려갑니다.`} confirmText="공개" cancelText="취소" onConfirm={() => void setArchive(true)} onCancel={() => setConfirmArchive(false)} />
+    <ConfirmDialog isOpen={confirmArchive} title="블로그에 공개" message={`"${item.title}" 지식을 로그인 없이 누구나 볼 수 있는 블로그에 공개합니다. 요약·결정·할 일이 실리고, 회의 원문은 싣지 않습니다. 홈 화면에도 최신 글로 보입니다. 사람 이름이나 내부 결정이 없는지 먼저 확인해 주세요. 공유를 취소하면 블로그에서도 내려갑니다.`} confirmText="공개" cancelText="취소" onConfirm={() => void setArchive(true)} onCancel={() => setConfirmArchive(false)} />
     <ConfirmDialog isOpen={Boolean(pendingHomeSection)} title="홍보 홈에 올릴까요?" message="사람 이름, 내부 결정, 할 일처럼 밖에 내보내면 안 될 내용이 없는지 확인했습니다." confirmText="올리기" cancelText="취소" onConfirm={() => { if (pendingHomeSection) void setHomeSection(pendingHomeSection); }} onCancel={() => setPendingHomeSection(null)} />
     <section><p className={sectionTitle}>원문</p><p className="mt-2 whitespace-pre-wrap break-words border-l-2 border-[var(--cw-border)] pl-4">{item.body || "원문이 없습니다."}</p></section>
   </CwDetailDrawer>;

@@ -43,7 +43,7 @@ const GUIDE_COPY: Record<CompanyGuideId, { title: string; description: string }>
   },
   knowledgeSetup: {
     title: "지식시스템 기본 설정",
-    description: "원본 연결, 지식 카드, 공개 아카이브, MCP 공유를 처음 맞출 때 쓰는 안내입니다.",
+    description: "원본 연결, 지식 카드, 블로그, MCP 공유를 처음 맞출 때 쓰는 안내입니다.",
   },
   cloudtypeFirstDeploy: {
     title: "Cloudtype 최초 배포 환경 변수",

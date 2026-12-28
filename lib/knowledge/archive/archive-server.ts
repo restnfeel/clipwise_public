@@ -22,7 +22,7 @@ function isSchemaMissing(error: DbError) {
 }
 
 function schemaMissing() {
-  return new ArchiveError("ARCHIVE_SCHEMA_MISSING", "아카이브 연결 설정이 필요합니다. 관리자에게 문의하세요.", 503);
+  return new ArchiveError("ARCHIVE_SCHEMA_MISSING", "블로그 연결 설정이 필요합니다. 관리자에게 문의하세요.", 503);
 }
 
 export async function readArchiveItem(itemId: string, workspaceIds: string[]): Promise<ArchiveItem> {
@@ -50,19 +50,20 @@ export async function archiveStatusFor(itemIds: string[]): Promise<Map<string, A
 
 export async function publishToArchive(itemId: string, workspaceIds: string[], actorUserId: string | null): Promise<ArchiveStatus> {
   const item = await readArchiveItem(itemId, workspaceIds);
-  if (item.status !== "published") throw new ArchiveError("NOT_PUBLISHED", "공유됨 상태인 지식만 아카이브에 공개할 수 있습니다.", 409);
+  if (item.status !== "published") throw new ArchiveError("NOT_PUBLISHED", "공유됨 상태인 지식만 블로그에 공개할 수 있습니다.", 409);
+  if ((item as { knowledge_scope?: string }).knowledge_scope !== "company") throw new ArchiveError("NOT_COMPANY", "회사 지식만 블로그에 공개할 수 있습니다.", 409);
   const fields = buildArchivePost(item);
   const now = new Date().toISOString();
   const { data: existing, error: findError } = await supabaseAdmin.from(BLOG_POSTS_TABLE).select(POST_SELECT).eq("source_knowledge_item_id", itemId).maybeSingle();
   if (isSchemaMissing(findError)) throw schemaMissing();
-  if (findError) throw new ArchiveError("DB_ERROR", "아카이브에 공개하지 못했습니다.", 500);
+  if (findError) throw new ArchiveError("DB_ERROR", "블로그에 공개하지 못했습니다.", 500);
   const values = { ...fields, status: "published", published_at: now, updated_at: now };
   const result = existing
     ? await supabaseAdmin.from(BLOG_POSTS_TABLE).update(values).eq("id", existing.id).select(POST_SELECT).single()
     : await supabaseAdmin.from(BLOG_POSTS_TABLE).insert({ ...values, slug: `knowledge-${itemId}`, slugid: randomUUID(), workspace_id: item.workspace_id, created_by: actorUserId, source_knowledge_item_id: itemId }).select(POST_SELECT).single();
   if (result.error || !result.data) {
     console.error("[knowledge-archive] 공개 실패", result.error?.code);
-    throw new ArchiveError("DB_ERROR", "아카이브에 공개하지 못했습니다.", 500);
+    throw new ArchiveError("DB_ERROR", "블로그에 공개하지 못했습니다.", 500);
   }
   return { slugid: result.data.slugid as string, status: result.data.status as string };
 }
@@ -72,11 +73,11 @@ export async function unpublishFromArchive(itemIds: string[]) {
   const { error } = await supabaseAdmin.from(BLOG_POSTS_TABLE).update({ status: "draft", published_at: null, updated_at: new Date().toISOString() }).in("source_knowledge_item_id", itemIds).eq("status", "published");
   if (error && !isSchemaMissing(error)) {
     console.error("[knowledge-archive] 내리기 실패", error.code);
-    throw new ArchiveError("DB_ERROR", "아카이브에서 내리지 못했습니다.", 500);
+    throw new ArchiveError("DB_ERROR", "블로그에서 내리지 못했습니다.", 500);
   }
 }
 
-/** 지식 변경을 연결된 아카이브 글에 반영한다. 공유됨이 아니면 내리고, 공개 여부를 새로 켜지는 않는다. 실패는 로그만 남긴다. */
+/** 지식 변경을 연결된 블로그 글에 반영한다. 공유됨이 아니면 내리고, 공개 여부를 새로 켜지는 않는다. 실패는 로그만 남긴다. */
 export async function syncKnowledgeArchive(itemIds: string[]) {
   const ids = Array.from(new Set(itemIds));
   if (!ids.length) return;
