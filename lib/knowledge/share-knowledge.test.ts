@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyCompanyView, canApproveCompanyShare, canPublishOwnKnowledgeDirectly } from "./share-knowledge-rules";
+import { applyCompanyView, canApproveCompanyShare, canPublishOwnKnowledgeDirectly, SHARE_BLOG_CONFIRM, shareNeedsBlogConfirm, shareWouldPublishLeftoverBlog } from "./share-knowledge-rules";
 import { knowledgeItemReadable } from "./work-knowledge";
 
 describe("회사 지식 공유", () => {
@@ -28,6 +28,15 @@ describe("회사 지식 공유", () => {
       company_summary: "승인된 요약",
     }, { userId: "staff-b", canViewStaff: false, ownWorkspaceIds: ["own"] });
     expect(viewed).toMatchObject({ title: "승인된 제목", body: "승인된 내용", summary: "승인된 요약" });
+  });
+
+  it("예전 공개 표시가 남은 개인 지식은 확인 없이 회사에 공유하지 않는다", () => {
+    expect(shareWouldPublishLeftoverBlog("personal", "published")).toBe(true);
+    expect(shareNeedsBlogConfirm("personal", "published", false)).toBe(true);
+    expect(shareNeedsBlogConfirm("personal", "published", true)).toBe(false);
+    expect(shareNeedsBlogConfirm("company", "published", false)).toBe(false);
+    expect(shareNeedsBlogConfirm("personal", "draft", false)).toBe(false);
+    expect(SHARE_BLOG_CONFIRM).toBe("공유하면 블로그에도 바로 공개됩니다");
   });
 
   it("작성자와 대표는 승인 대기 중에도 고친 내용을 본다", () => {

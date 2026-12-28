@@ -1,10 +1,10 @@
 import { supabaseAdmin } from "@/lib/supabase";
-import { publishToArchive, unpublishFromArchive } from "@/lib/knowledge/archive/archive-server";
+import { archiveStatusFor, publishToArchive, unpublishFromArchive } from "@/lib/knowledge/archive/archive-server";
 import { knowledgeReadAccess, siteRoleForUser } from "@/lib/knowledge/knowledge-access";
 import { workspaceIdsForUser } from "@/lib/connector/workspace-scope";
-import { canApproveCompanyShare, canPublishOwnKnowledgeDirectly } from "@/lib/knowledge/share-knowledge-rules";
+import { canApproveCompanyShare, canPublishOwnKnowledgeDirectly, SHARE_BLOG_CONFIRM, shareNeedsBlogConfirm, shareWouldPublishLeftoverBlog } from "@/lib/knowledge/share-knowledge-rules";
 
-export { canApproveCompanyShare, canPublishOwnKnowledgeDirectly, applyCompanyView, presentKnowledgeForViewer } from "@/lib/knowledge/share-knowledge-rules";
+export { canApproveCompanyShare, canPublishOwnKnowledgeDirectly, applyCompanyView, presentKnowledgeForViewer, SHARE_BLOG_CONFIRM } from "@/lib/knowledge/share-knowledge-rules";
 
 export class ShareKnowledgeError extends Error {
   constructor(public code: string, message: string, public status = 400) { super(message); }
@@ -37,6 +37,16 @@ async function assertOwnItem(userId: string, item: KnowledgeRow) {
   if (!ownIds.includes(item.workspace_id)) throw new ShareKnowledgeError("NOT_FOUND", "지식을 찾을 수 없습니다.", 404);
 }
 
+async function archiveStatusOf(itemId: string) {
+  return (await archiveStatusFor([itemId])).get(itemId)?.status || null;
+}
+
+async function assertShareBlogConfirm(item: KnowledgeRow, confirmed: boolean) {
+  if (shareNeedsBlogConfirm(item.knowledge_scope, await archiveStatusOf(item.id), confirmed)) {
+    throw new ShareKnowledgeError("CONFIRM_REQUIRED", `${SHARE_BLOG_CONFIRM}. 확인한 뒤에 진행해 주세요.`, 400);
+  }
+}
+
 function snapshotFrom(item: KnowledgeRow) {
   return {
     knowledge_scope: "company",
@@ -49,7 +59,7 @@ function snapshotFrom(item: KnowledgeRow) {
   };
 }
 
-export async function requestOrPublishCompanyShare(userId: string, itemId: string, publishToBlog = false) {
+export async function requestOrPublishCompanyShare(userId: string, itemId: string, publishToBlog = false, confirmedBlog = false) {
   const role = await siteRoleForUser(userId);
   const item = await loadItem(itemId);
   await assertOwnItem(userId, item);
@@ -59,10 +69,12 @@ export async function requestOrPublishCompanyShare(userId: string, itemId: strin
   }
   if (canPublishOwnKnowledgeDirectly(role)) {
     if (publishToBlog) throw new ShareKnowledgeError("FORBIDDEN", "대표와 관리자는 공개 요청 대신 블로그에 공개합니다.", 403);
+    await assertShareBlogConfirm(item, confirmedBlog);
     const { error } = await supabaseAdmin.from("cw_knowledge_items").update(snapshotFrom(item)).eq("id", item.id);
     if (error) throw new ShareKnowledgeError("STORAGE_ERROR", "회사 지식으로 올리지 못했습니다.", 503);
     return { status: "approved" as const, direct: true };
   }
+  if (!publishToBlog) await assertShareBlogConfirm(item, confirmedBlog);
   const { error: requestError } = await supabaseAdmin.from("cw_knowledge_share_requests").insert({
     knowledge_item_id: item.id,
     requested_by: userId,
@@ -105,25 +117,30 @@ async function attachShareDetails(rows: ShareRow[]) {
   const itemIds = Array.from(new Set(rows.map((row) => row.knowledge_item_id)));
   const userIds = Array.from(new Set(rows.map((row) => row.requested_by)));
   const [{ data: items }, { data: users }] = await Promise.all([
-    itemIds.length ? supabaseAdmin.from("cw_knowledge_items").select("id,title,body,summary,share_status").in("id", itemIds) : Promise.resolve({ data: [] }),
+    itemIds.length ? supabaseAdmin.from("cw_knowledge_items").select("id,title,body,summary,share_status,knowledge_scope").in("id", itemIds) : Promise.resolve({ data: [] }),
     userIds.length ? supabaseAdmin.from("users").select("id,name").in("id", userIds) : Promise.resolve({ data: [] }),
   ]);
   const itemMap = new Map((items || []).map((item) => [item.id, item]));
   const userMap = new Map((users || []).map((user) => [user.id, user.name || "구성원"]));
-  return rows.map((row) => ({
-    id: row.id,
-    itemId: row.knowledge_item_id,
-    title: itemMap.get(row.knowledge_item_id)?.title || "지식",
-    body: itemMap.get(row.knowledge_item_id)?.body || "",
-    status: row.status,
-    rejectReason: row.reject_reason,
-    requesterName: userMap.get(row.requested_by) || "구성원",
-    createdAt: row.created_at,
-    publishToBlog: row.publish_to_blog === true,
-  }));
+  const archives = await archiveStatusFor(itemIds);
+  return rows.map((row) => {
+    const item = itemMap.get(row.knowledge_item_id);
+    return {
+      id: row.id,
+      itemId: row.knowledge_item_id,
+      title: item?.title || "지식",
+      body: item?.body || "",
+      status: row.status,
+      rejectReason: row.reject_reason,
+      requesterName: userMap.get(row.requested_by) || "구성원",
+      createdAt: row.created_at,
+      publishToBlog: row.publish_to_blog === true,
+      blogLeftover: shareWouldPublishLeftoverBlog(item?.knowledge_scope, archives.get(row.knowledge_item_id)?.status),
+    };
+  });
 }
 
-export async function reviewShareRequest(userId: string, requestId: string, decision: "approved" | "rejected", rejectReason?: string) {
+export async function reviewShareRequest(userId: string, requestId: string, decision: "approved" | "rejected", rejectReason?: string, confirmedBlog = false) {
   const role = await siteRoleForUser(userId);
   if (!canApproveCompanyShare(role)) throw new ShareKnowledgeError("FORBIDDEN", "공유 요청을 승인하거나 반려할 수 없습니다.", 403);
   let { data: request, error: requestReadError } = await supabaseAdmin.from("cw_knowledge_share_requests").select("id,knowledge_item_id,status,publish_to_blog").eq("id", requestId).maybeSingle();
@@ -134,6 +151,7 @@ export async function reviewShareRequest(userId: string, requestId: string, deci
   const item = await loadItem(request.knowledge_item_id);
   const now = new Date().toISOString();
   const publishToBlog = (request as { publish_to_blog?: boolean | null }).publish_to_blog === true;
+  if (decision === "approved" && !publishToBlog) await assertShareBlogConfirm(item, confirmedBlog);
   if (decision === "rejected") {
     const reason = rejectReason?.trim() || "";
     if (!reason) throw new ShareKnowledgeError("INVALID_INPUT", "반려 사유를 입력하세요.");

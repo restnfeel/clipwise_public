@@ -8,6 +8,17 @@ export function canPublishOwnKnowledgeDirectly(role: string | null): boolean {
   return canViewStaffWorkKnowledge(role);
 }
 
+export const SHARE_BLOG_CONFIRM = "공유하면 블로그에도 바로 공개됩니다";
+
+/** 회사 지식이 아닌데 예전 공개 표시가 있으면, 회사에 공유하는 순간 블로그에 보인다. */
+export function shareWouldPublishLeftoverBlog(knowledgeScope: string | null | undefined, archiveStatus: string | null | undefined) {
+  return knowledgeScope !== "company" && archiveStatus === "published";
+}
+
+export function shareNeedsBlogConfirm(knowledgeScope: string | null | undefined, archiveStatus: string | null | undefined, confirmed: boolean) {
+  return shareWouldPublishLeftoverBlog(knowledgeScope, archiveStatus) && !confirmed;
+}
+
 export function applyCompanyView(
   item: Record<string, unknown>,
   viewer: { userId: string; canViewStaff: boolean; ownWorkspaceIds: string[] },

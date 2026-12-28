@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { notice } from "@/lib/notice";
 import { errorMessage, hubFetch } from "@/components/knowledge/hub/hub-client";
+import { SHARE_BLOG_CONFIRM } from "@/lib/knowledge/share-knowledge-rules";
 
 type ShareRequest = {
   id: string;
@@ -13,6 +14,7 @@ type ShareRequest = {
   rejectReason: string | null;
   requesterName: string;
   publishToBlog?: boolean;
+  blogLeftover?: boolean;
 };
 
 const STATUS_LABEL: Record<string, string> = { pending: "승인 대기", approved: "승인됨", rejected: "반려됨" };
@@ -23,6 +25,7 @@ export function CompanyShareSection({ onChanged }: { onChanged: () => void }) {
   const [rejectTarget, setRejectTarget] = useState<ShareRequest | null>(null);
   const [rejectReason, setRejectReason] = useState("");
   const [approveTarget, setApproveTarget] = useState<ShareRequest | null>(null);
+  const [shareBlogTarget, setShareBlogTarget] = useState<ShareRequest | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const canApprove = siteRole === "representative" || siteRole === "admin";
 
@@ -39,10 +42,11 @@ export function CompanyShareSection({ onChanged }: { onChanged: () => void }) {
 
   useEffect(() => { void load(); }, [load]);
 
-  const review = async (request: ShareRequest, decision: "approved" | "rejected", reason?: string) => {
+  const review = async (request: ShareRequest, decision: "approved" | "rejected", reason?: string, confirmedBlog = false) => {
     setBusyId(request.id);
     try {
-      const result = await hubFetch<{ blog?: boolean }>(`/api/knowledge/share/${request.id}`, { method: "PATCH", body: { decision, rejectReason: reason } }, "공유 요청을 처리하지 못했습니다.");
+      const result = await hubFetch<{ blog?: boolean }>(`/api/knowledge/share/${request.id}`, { method: "PATCH", body: { decision, rejectReason: reason, confirmedBlog: confirmedBlog || undefined } }, "공유 요청을 처리하지 못했습니다.");
+      setShareBlogTarget(null);
       notice.success(decision === "approved" ? (result.blog ? "승인하고 블로그에 공개했습니다." : "회사 지식으로 승인했습니다.") : "공유 요청을 반려했습니다.");
       setRejectTarget(null);
       setRejectReason("");
@@ -70,7 +74,7 @@ export function CompanyShareSection({ onChanged }: { onChanged: () => void }) {
         {canApprove && <p className="mt-1 text-xs text-[var(--cw-muted)]">{request.requesterName}</p>}
         {request.rejectReason && <p className="mt-2 text-sm text-[var(--cw-body)]">반려 사유: {request.rejectReason}</p>}
         {canApprove && <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-          <button type="button" disabled={busyId === request.id} onClick={() => request.publishToBlog ? setApproveTarget(request) : void review(request, "approved")} className="border border-[var(--cw-accent)] bg-[var(--cw-accent)] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">승인</button>
+          <button type="button" disabled={busyId === request.id} onClick={() => request.publishToBlog ? setApproveTarget(request) : request.blogLeftover ? setShareBlogTarget(request) : void review(request, "approved")} className="border border-[var(--cw-accent)] bg-[var(--cw-accent)] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">승인</button>
           <button type="button" disabled={busyId === request.id} onClick={() => { setRejectTarget(request); setRejectReason(""); }} className="border border-[var(--cw-border)] px-3 py-2 text-xs font-semibold disabled:opacity-50">반려</button>
         </div>}
         {rejectTarget?.id === request.id && <div className="mt-3 space-y-2">
@@ -90,6 +94,15 @@ export function CompanyShareSection({ onChanged }: { onChanged: () => void }) {
       cancelText="취소"
       onConfirm={() => { if (approveTarget) void review(approveTarget, "approved"); }}
       onCancel={() => setApproveTarget(null)}
+    />
+    <ConfirmDialog
+      isOpen={shareBlogTarget !== null}
+      title="회사에 공유를 승인할까요?"
+      message={`"${shareBlogTarget?.title || ""}" 지식을 승인하면 회사 지식이 됩니다. ${SHARE_BLOG_CONFIRM}.`}
+      confirmText="승인하고 공유"
+      cancelText="취소"
+      onConfirm={() => { if (shareBlogTarget) void review(shareBlogTarget, "approved", undefined, true); }}
+      onCancel={() => setShareBlogTarget(null)}
     />
   </div>;
 }
