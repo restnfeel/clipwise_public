@@ -1,6 +1,6 @@
 import { supabaseAdmin } from "@/lib/supabase";
-import { unpublishFromArchive } from "@/lib/knowledge/archive/archive-server";
-import { siteRoleForUser } from "@/lib/knowledge/knowledge-access";
+import { publishToArchive, unpublishFromArchive } from "@/lib/knowledge/archive/archive-server";
+import { knowledgeReadAccess, siteRoleForUser } from "@/lib/knowledge/knowledge-access";
 import { workspaceIdsForUser } from "@/lib/connector/workspace-scope";
 import { canApproveCompanyShare, canPublishOwnKnowledgeDirectly } from "@/lib/knowledge/share-knowledge-rules";
 
@@ -49,7 +49,7 @@ function snapshotFrom(item: KnowledgeRow) {
   };
 }
 
-export async function requestOrPublishCompanyShare(userId: string, itemId: string) {
+export async function requestOrPublishCompanyShare(userId: string, itemId: string, publishToBlog = false) {
   const role = await siteRoleForUser(userId);
   const item = await loadItem(itemId);
   await assertOwnItem(userId, item);
@@ -58,6 +58,7 @@ export async function requestOrPublishCompanyShare(userId: string, itemId: strin
     throw new ShareKnowledgeError("CONFLICT", "이미 회사 지식입니다. 내용을 고치면 다시 승인 요청이 됩니다.", 409);
   }
   if (canPublishOwnKnowledgeDirectly(role)) {
+    if (publishToBlog) throw new ShareKnowledgeError("FORBIDDEN", "대표와 관리자는 공개 요청 대신 블로그에 공개합니다.", 403);
     const { error } = await supabaseAdmin.from("cw_knowledge_items").update(snapshotFrom(item)).eq("id", item.id);
     if (error) throw new ShareKnowledgeError("STORAGE_ERROR", "회사 지식으로 올리지 못했습니다.", 503);
     return { status: "approved" as const, direct: true };
@@ -66,8 +67,9 @@ export async function requestOrPublishCompanyShare(userId: string, itemId: strin
     knowledge_item_id: item.id,
     requested_by: userId,
     status: "pending",
+    ...(publishToBlog ? { publish_to_blog: true } : {}),
   });
-  if (requestError) throw new ShareKnowledgeError("STORAGE_ERROR", "공유 요청을 저장하지 못했습니다.", 503);
+  if (requestError) throw new ShareKnowledgeError("STORAGE_ERROR", publishToBlog ? "공개 요청을 저장하지 못했습니다. 데이터베이스 업데이트가 필요합니다." : "공유 요청을 저장하지 못했습니다.", 503);
   const { error } = await supabaseAdmin.from("cw_knowledge_items").update({
     share_status: "pending",
     share_reject_reason: null,
@@ -79,17 +81,27 @@ export async function requestOrPublishCompanyShare(userId: string, itemId: strin
 
 export async function listShareRequests(userId: string) {
   const role = await siteRoleForUser(userId);
+  const columns = "id,knowledge_item_id,requested_by,status,reject_reason,created_at,reviewed_at,publish_to_blog";
+  const fallback = "id,knowledge_item_id,requested_by,status,reject_reason,created_at,reviewed_at";
   if (canApproveCompanyShare(role)) {
-    const { data, error } = await supabaseAdmin.from("cw_knowledge_share_requests").select("id,knowledge_item_id,requested_by,status,reject_reason,created_at,reviewed_at").eq("status", "pending").order("created_at", { ascending: false });
-    if (error) throw new ShareKnowledgeError("STORAGE_ERROR", "공유 요청을 읽지 못했습니다.", 503);
-    return attachShareDetails(data || []);
+    const first = await supabaseAdmin.from("cw_knowledge_share_requests").select(columns).eq("status", "pending").order("created_at", { ascending: false });
+    const second = first.error?.code === "42703" || first.error?.code === "PGRST204"
+      ? await supabaseAdmin.from("cw_knowledge_share_requests").select(fallback).eq("status", "pending").order("created_at", { ascending: false })
+      : first;
+    if (second.error) throw new ShareKnowledgeError("STORAGE_ERROR", "공유 요청을 읽지 못했습니다.", 503);
+    return attachShareDetails((second.data || []) as ShareRow[]);
   }
-  const { data, error } = await supabaseAdmin.from("cw_knowledge_share_requests").select("id,knowledge_item_id,requested_by,status,reject_reason,created_at,reviewed_at").eq("requested_by", userId).order("created_at", { ascending: false }).limit(50);
-  if (error) throw new ShareKnowledgeError("STORAGE_ERROR", "공유 요청을 읽지 못했습니다.", 503);
-  return attachShareDetails(data || []);
+  const first = await supabaseAdmin.from("cw_knowledge_share_requests").select(columns).eq("requested_by", userId).order("created_at", { ascending: false }).limit(50);
+  const second = first.error?.code === "42703" || first.error?.code === "PGRST204"
+    ? await supabaseAdmin.from("cw_knowledge_share_requests").select(fallback).eq("requested_by", userId).order("created_at", { ascending: false }).limit(50)
+    : first;
+  if (second.error) throw new ShareKnowledgeError("STORAGE_ERROR", "공유 요청을 읽지 못했습니다.", 503);
+  return attachShareDetails((second.data || []) as ShareRow[]);
 }
 
-async function attachShareDetails(rows: { id: string; knowledge_item_id: string; requested_by: string; status: string; reject_reason: string | null; created_at: string; reviewed_at: string | null }[]) {
+type ShareRow = { id: string; knowledge_item_id: string; requested_by: string; status: string; reject_reason: string | null; created_at: string; reviewed_at: string | null; publish_to_blog?: boolean | null };
+
+async function attachShareDetails(rows: ShareRow[]) {
   const itemIds = Array.from(new Set(rows.map((row) => row.knowledge_item_id)));
   const userIds = Array.from(new Set(rows.map((row) => row.requested_by)));
   const [{ data: items }, { data: users }] = await Promise.all([
@@ -107,16 +119,21 @@ async function attachShareDetails(rows: { id: string; knowledge_item_id: string;
     rejectReason: row.reject_reason,
     requesterName: userMap.get(row.requested_by) || "구성원",
     createdAt: row.created_at,
+    publishToBlog: row.publish_to_blog === true,
   }));
 }
 
 export async function reviewShareRequest(userId: string, requestId: string, decision: "approved" | "rejected", rejectReason?: string) {
   const role = await siteRoleForUser(userId);
   if (!canApproveCompanyShare(role)) throw new ShareKnowledgeError("FORBIDDEN", "공유 요청을 승인하거나 반려할 수 없습니다.", 403);
-  const { data: request } = await supabaseAdmin.from("cw_knowledge_share_requests").select("id,knowledge_item_id,status").eq("id", requestId).maybeSingle();
+  let { data: request, error: requestReadError } = await supabaseAdmin.from("cw_knowledge_share_requests").select("id,knowledge_item_id,status,publish_to_blog").eq("id", requestId).maybeSingle();
+  if (requestReadError?.code === "42703" || requestReadError?.code === "PGRST204") {
+    ({ data: request, error: requestReadError } = await supabaseAdmin.from("cw_knowledge_share_requests").select("id,knowledge_item_id,status").eq("id", requestId).maybeSingle());
+  }
   if (!request || request.status !== "pending") throw new ShareKnowledgeError("NOT_FOUND", "대기 중인 공유 요청을 찾을 수 없습니다.", 404);
   const item = await loadItem(request.knowledge_item_id);
   const now = new Date().toISOString();
+  const publishToBlog = (request as { publish_to_blog?: boolean | null }).publish_to_blog === true;
   if (decision === "rejected") {
     const reason = rejectReason?.trim() || "";
     if (!reason) throw new ShareKnowledgeError("INVALID_INPUT", "반려 사유를 입력하세요.");
@@ -130,7 +147,17 @@ export async function reviewShareRequest(userId: string, requestId: string, deci
   if (error) throw new ShareKnowledgeError("STORAGE_ERROR", "공유 요청을 승인하지 못했습니다.", 503);
   const { error: itemError } = await supabaseAdmin.from("cw_knowledge_items").update(snapshotFrom(item)).eq("id", item.id);
   if (itemError) throw new ShareKnowledgeError("STORAGE_ERROR", "회사 지식으로 올리지 못했습니다.", 503);
-  return { status: "approved" as const };
+  if (!publishToBlog) return { status: "approved" as const, blog: false };
+  const { error: statusError } = await supabaseAdmin.from("cw_knowledge_items").update({ status: "published", visibility: "workspace", updated_at: now }).eq("id", item.id);
+  if (statusError) throw new ShareKnowledgeError("PARTIAL", "회사 지식까지 됐습니다. 에이전트 공유에서 멈췄습니다.", 503);
+  try {
+    const access = await knowledgeReadAccess(userId);
+    await publishToArchive(item.id, access.workspaceIds, userId);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : "블로그에 공개하지 못했습니다.";
+    throw new ShareKnowledgeError("PARTIAL", `회사 지식과 에이전트 공유까지 됐습니다. ${reason}`, 503);
+  }
+  return { status: "approved" as const, blog: true };
 }
 
 export async function removeFromCompanyKnowledge(userId: string, itemId: string) {

@@ -32,7 +32,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
   const item = data as unknown as Record<string, unknown> | null;
   if (error || !item || !knowledgeItemReadable(item, access)) return NextResponse.json({ error: "지식을 찾을 수 없습니다." }, { status: 404 });
   const viewed = applyCompanyView(item, { userId: auth.userId, canViewStaff: access.canViewStaff, ownWorkspaceIds: access.ownWorkspaceIds });
-  return NextResponse.json({ item: { ...viewed, archive: (await archiveStatusFor([id])).get(id) || null } });
+  return NextResponse.json({ item: { ...viewed, archive: (await archiveStatusFor([id])).get(id) || null, owned: typeof item.workspace_id === "string" && access.ownWorkspaceIds.includes(item.workspace_id) } });
 }
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {

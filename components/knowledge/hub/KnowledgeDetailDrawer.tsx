@@ -10,13 +10,12 @@ import { AI_CATEGORY_LIMIT, type AiSignals } from "@/lib/knowledge/hub/types";
 import { categoryHex } from "@/components/knowledge/hub/category-colors";
 import { errorMessage, hubFetch, STATUS_LABELS, type KnowledgeCategory, type KnowledgeItem } from "@/components/knowledge/hub/hub-client";
 import { KnowledgeLinksSection } from "@/components/knowledge/hub/KnowledgeLinksSection";
+import { blogPreviewText, knowledgeProgress } from "@/lib/knowledge/publish-progress";
 
 type Props = {
   itemId: string;
   initial: KnowledgeItem | null;
   categories: KnowledgeCategory[];
-  /** 이 워크스페이스의 검수 역할(또는 플랫폼 관리자)일 때만 블로그 공개 버튼을 보인다. */
-  canReview: boolean;
   onClose: () => void;
   onOpenItem: (id: string) => void;
   onChanged: (item?: KnowledgeItem) => void;
@@ -50,7 +49,7 @@ function AiBadges({ signals }: { signals?: AiSignals | null }) {
   </div>;
 }
 
-export function KnowledgeDetailDrawer({ itemId, initial, categories, canReview, onClose, onOpenItem, onChanged, onReview, onDelete }: Props) {
+export function KnowledgeDetailDrawer({ itemId, initial, categories, onClose, onOpenItem, onChanged, onReview, onDelete }: Props) {
   const [item, setItem] = useState<KnowledgeItem | null>(initial);
   const [tagDraft, setTagDraft] = useState("");
   const [saving, setSaving] = useState(false);
@@ -105,23 +104,56 @@ export function KnowledgeDetailDrawer({ itemId, initial, categories, canReview, 
     setArchiving(true);
     const fallback = publish ? "블로그에 공개하지 못했습니다." : "블로그에서 내리지 못했습니다.";
     try {
-      const result = await hubFetch<{ archive: KnowledgeItem["archive"] }>(`/api/knowledge/${item.id}/archive`, { method: publish ? "POST" : "DELETE" }, fallback);
-      const next = { ...item, archive: result.archive };
-      setItem(next); onChanged(next);
+      await hubFetch(`/api/knowledge/${item.id}/archive`, { method: publish ? "POST" : "DELETE", body: publish ? { confirmed: true } : undefined }, fallback);
+      const refreshed = await hubFetch<{ item: KnowledgeItem }>(`/api/knowledge/${item.id}`, undefined, fallback);
+      setItem(refreshed.item); onChanged(refreshed.item);
       notice.success(publish ? "블로그에 공개했습니다." : "블로그에서 내렸습니다.");
     } catch (error) { notice.error(errorMessage(error, fallback)); }
     finally { setArchiving(false); }
+  };
+  const requestBlog = async () => {
+    setSaving(true);
+    try {
+      await hubFetch("/api/knowledge/share", { method: "POST", body: { itemId: item.id, publishToBlog: true } }, "공개 요청을 보내지 못했습니다.");
+      const refreshed = await hubFetch<{ item: KnowledgeItem }>(`/api/knowledge/${item.id}`, undefined, "지식을 다시 읽지 못했습니다.");
+      setItem(refreshed.item); onChanged(refreshed.item);
+      notice.success("블로그 공개를 요청했습니다. 대표나 관리자가 승인하면 공개됩니다.");
+    } catch (error) { notice.error(errorMessage(error, "공개 요청을 보내지 못했습니다.")); }
+    finally { setSaving(false); }
+  };
+  const shareCompany = async () => {
+    setSaving(true);
+    try {
+      const result = await hubFetch<{ direct?: boolean }>("/api/knowledge/share", { method: "POST", body: { itemId: item.id } }, "회사에 공유하지 못했습니다.");
+      const refreshed = await hubFetch<{ item: KnowledgeItem }>(`/api/knowledge/${item.id}`, undefined, "지식을 다시 읽지 못했습니다.");
+      setItem(refreshed.item); onChanged(refreshed.item);
+      notice.success(result.direct ? "회사에 공유했습니다." : "회사에 공유를 요청했습니다.");
+    } catch (error) { notice.error(errorMessage(error, "회사에 공유하지 못했습니다.")); }
+    finally { setSaving(false); }
+  };
+  const unshareCompany = async () => {
+    setSaving(true);
+    try {
+      await hubFetch(`/api/knowledge/${item.id}/share`, { method: "DELETE" }, "회사에서 빼지 못했습니다.");
+      const refreshed = await hubFetch<{ item: KnowledgeItem }>(`/api/knowledge/${item.id}`, undefined, "지식을 다시 읽지 못했습니다.");
+      setItem(refreshed.item); onChanged(refreshed.item);
+      notice.success("회사에서 뺐습니다. 작성자의 업무 지식에는 남아 있습니다.");
+    } catch (error) { notice.error(errorMessage(error, "회사에서 빼지 못했습니다.")); }
+    finally { setSaving(false); }
   };
   const setHomeSection = async (homeSection: string | null) => {
     setSaving(true);
     try {
       await hubFetch(`/api/knowledge/${item.id}/archive`, { method: "PATCH", body: { homeSection, confirmed: homeSection ? true : undefined } }, "홈 칸을 저장하지 못했습니다.");
       const next = { ...item, home_section: homeSection };
-      setItem(next); onChanged(next); notice.success(homeSection ? "홈 화면에 올렸습니다." : "홈 화면에서 뺐습니다.");
+      setItem(next); onChanged(next); notice.success(homeSection ? "홈에 표시했습니다." : "홈에서 뺐습니다.");
     } catch (error) { notice.error(errorMessage(error, "홈 칸을 저장하지 못했습니다.")); }
     finally { setSaving(false); setPendingHomeSection(null); }
   };
   const archived = item.archive?.status === "published";
+  const manager = siteRole === "representative" || siteRole === "admin";
+  const own = item.owned === true;
+  const progress = knowledgeProgress(item);
   const review = async (next: string) => { const updated = await onReview(item, next); if (updated) setItem(updated); };
 
   const aiCategoryCount = categories.filter((category) => category.origin === "ai").length;
@@ -138,15 +170,20 @@ export function KnowledgeDetailDrawer({ itemId, initial, categories, canReview, 
       <button type="button" onClick={() => void enrich()} disabled={enriching} className={subtle}>{enriching ? <Loader2 className="h-3 w-3 animate-spin" /> : <Sparkles className="h-3 w-3" />} {enriching ? "AI 정리 중…" : "AI 정리"}</button>
       {item.status === "draft" && <button type="button" onClick={() => void review("reviewed")} className={primary}><Check className="h-3 w-3" /> 검토 완료로 표시</button>}
       {item.status === "reviewed" && <><button type="button" onClick={() => void review("draft")} className={subtle}><Undo2 className="h-3 w-3" /> 검토 취소</button><button type="button" onClick={() => void review("published")} className={primary}>에이전트에 공유하기</button></>}
-      {item.status === "published" && canReview && (item.knowledge_scope === "company" || archived) && (archived
-        ? <button type="button" onClick={() => void setArchive(false)} disabled={archiving} className={subtle}>{archiving ? <Loader2 className="h-3 w-3 animate-spin" /> : <Undo2 className="h-3 w-3" />} 블로그에서 내리기</button>
-        : <button type="button" onClick={() => setConfirmArchive(true)} disabled={archiving} className={subtle}>{archiving ? <Loader2 className="h-3 w-3 animate-spin" /> : <Globe className="h-3 w-3" />} 블로그에 공개</button>)}
+      {manager && !archived && <button type="button" onClick={() => setConfirmArchive(true)} disabled={archiving} className={primary}>{archiving ? <Loader2 className="h-3 w-3 animate-spin" /> : <Globe className="h-3 w-3" />} 블로그에 공개</button>}
+      {manager && archived && <button type="button" onClick={() => void setArchive(false)} disabled={archiving} className={subtle}>{archiving ? <Loader2 className="h-3 w-3 animate-spin" /> : <Undo2 className="h-3 w-3" />} 블로그에서 내리기</button>}
+      {!manager && own && !archived && item.share_status !== "pending" && <button type="button" onClick={() => void requestBlog()} disabled={saving} className={primary}>공개 요청</button>}
+      {own && item.share_status !== "pending" && item.knowledge_scope !== "company" && <button type="button" onClick={() => void shareCompany()} disabled={saving} className={subtle}>회사에 공유</button>}
+      {manager && item.knowledge_scope === "company" && <button type="button" onClick={() => void unshareCompany()} disabled={saving} className={subtle}>회사에서 빼기</button>}
       {item.status === "published" && <button type="button" onClick={() => void review("reviewed")} className={subtle}><Undo2 className="h-3 w-3" /> 공유 취소</button>}
     </>}
   >
+    <p className="text-sm text-[var(--cw-ink)]">{progress.line}</p>
+    <p className="text-xs text-[var(--cw-muted)]">지금: {progress.label}</p>
+    {item.share_status === "pending" && <p className="text-xs text-[var(--cw-muted)]">승인 대기 중입니다. 승인 전에는 회사 지식도 블로그도 되지 않습니다.</p>}
     {archived && item.archive && <a href={`/blog/${item.archive.slugid}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 border border-[var(--cw-accent)] px-4 py-3 text-sm font-semibold text-[var(--cw-accent)] hover:bg-[var(--cw-panel)]"><Globe className="h-4 w-4" /> 블로그 공개 중<ExternalLink className="ml-auto h-4 w-4" /></a>}
-    {archived && item.knowledge_scope === "company" && (siteRole === "representative" || siteRole === "admin") && <label className="block border border-[var(--cw-border)] bg-[var(--cw-panel)] p-4">
-      <span className={sectionTitle}>홈 화면에 보일 칸</span>
+    {archived && item.knowledge_scope === "company" && manager && <label className="block border border-[var(--cw-border)] bg-[var(--cw-panel)] p-4">
+      <span className={sectionTitle}>홈에 표시</span>
       <p className="mt-2 text-xs text-[var(--cw-muted)]">올리기 전에 사람 이름, 내부 결정, 할 일이 없는지 확인합니다.</p>
       <select suppressHydrationWarning value={item.home_section || ""} disabled={saving} onChange={(e) => {
         const next = e.target.value || null;
@@ -185,8 +222,8 @@ export function KnowledgeDetailDrawer({ itemId, initial, categories, canReview, 
     <KnowledgeLinksSection itemId={item.id} refreshKey={linksKey} onOpenItem={onOpenItem} onChanged={() => onChanged()} />
     {item.decisions?.length > 0 && <section><p className={sectionTitle}>결정</p><ul className="mt-2 list-disc space-y-1 pl-5">{item.decisions.map((value) => <li key={value}>{value}</li>)}</ul></section>}
     {item.action_items?.length > 0 && <section><p className={sectionTitle}>할 일</p><ul className="mt-2 space-y-1">{item.action_items.map((value) => <li key={value.task}>□ {value.task}{value.owner ? ` · ${value.owner}` : ""}</li>)}</ul></section>}
-    <ConfirmDialog isOpen={confirmArchive} title="블로그에 공개" message={`"${item.title}" 지식을 로그인 없이 누구나 볼 수 있는 블로그에 공개합니다. 요약·결정·할 일이 실리고, 회의 원문은 싣지 않습니다. 홈 화면에도 최신 글로 보입니다. 사람 이름이나 내부 결정이 없는지 먼저 확인해 주세요. 공유를 취소하면 블로그에서도 내려갑니다.`} confirmText="공개" cancelText="취소" onConfirm={() => void setArchive(true)} onCancel={() => setConfirmArchive(false)} />
-    <ConfirmDialog isOpen={Boolean(pendingHomeSection)} title="홍보 홈에 올릴까요?" message="사람 이름, 내부 결정, 할 일처럼 밖에 내보내면 안 될 내용이 없는지 확인했습니다." confirmText="올리기" cancelText="취소" onConfirm={() => { if (pendingHomeSection) void setHomeSection(pendingHomeSection); }} onCancel={() => setPendingHomeSection(null)} />
+    <ConfirmDialog isOpen={confirmArchive} title="블로그에 공개" message={`${blogPreviewText(item)} 로그인 없이 누구나 볼 수 있는 블로그에 공개합니다. 검토 완료·공유·회사 지식 처리가 함께 됩니다. 사람 이름이나 내부 결정이 없는지 확인해 주세요.`} confirmText="공개" cancelText="취소" onConfirm={() => void setArchive(true)} onCancel={() => setConfirmArchive(false)} />
+    <ConfirmDialog isOpen={Boolean(pendingHomeSection)} title="홈에 표시할까요?" message="사람 이름, 내부 결정, 할 일처럼 밖에 내보내면 안 될 내용이 없는지 확인했습니다." confirmText="표시" cancelText="취소" onConfirm={() => { if (pendingHomeSection) void setHomeSection(pendingHomeSection); }} onCancel={() => setPendingHomeSection(null)} />
     <section><p className={sectionTitle}>원문</p><p className="mt-2 whitespace-pre-wrap break-words border-l-2 border-[var(--cw-border)] pl-4">{item.body || "원문이 없습니다."}</p></section>
   </CwDetailDrawer>;
 }

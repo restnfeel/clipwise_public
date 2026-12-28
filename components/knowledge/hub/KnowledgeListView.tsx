@@ -8,6 +8,7 @@ import { CwDataGrid } from "@/components/grid/CwDataGrid";
 import { GRID_MULTILINE_CELL, kstDateTimeFormatter } from "@/components/grid/cw-grid-cells";
 import { categoryHex, UNCATEGORIZED_HEX } from "@/components/knowledge/hub/category-colors";
 import { STATUS_LABELS, type KnowledgeCategory, type KnowledgeItem } from "@/components/knowledge/hub/hub-client";
+import { knowledgeProgress } from "@/lib/knowledge/publish-progress";
 
 const STATUS_STYLES: Record<string, string> = { draft: "border-[var(--cw-border)] text-[var(--cw-muted)]", reviewed: "border-[var(--cw-accent)] text-[var(--cw-accent)]", published: "border-[var(--cw-accent)] bg-[var(--cw-accent)] text-white" };
 
@@ -40,7 +41,7 @@ function TagsCell({ data }: CustomCellRendererProps<KnowledgeItem>) {
 
 function StatusCell({ value, data }: CustomCellRendererProps<KnowledgeItem, string>) {
   return <div className="flex flex-col items-start gap-1 py-2">
-    <span className={`inline-block whitespace-nowrap border px-2 py-0.5 text-xs font-semibold leading-5 ${STATUS_STYLES[value || ""] || "border-[var(--cw-border)] text-[var(--cw-muted)]"}`}>{STATUS_LABELS[value || ""] || value}</span>
+    <span className={`inline-block whitespace-nowrap border px-2 py-0.5 text-xs font-semibold leading-5 ${STATUS_STYLES[value || ""] || "border-[var(--cw-border)] text-[var(--cw-muted)]"}`}>{data ? knowledgeProgress(data).label : (STATUS_LABELS[value || ""] || value)}</span>
     {data?.archive?.status === "published" && <span className="inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-semibold text-[var(--cw-accent)]"><Globe className="h-3 w-3" />블로그</span>}
   </div>;
 }
@@ -49,7 +50,7 @@ const COLUMNS: ColDef<KnowledgeItem>[] = [
   { field: "title", headerName: "제목 · 요약", flex: 1, minWidth: 300, cellRenderer: TitleCell, cellStyle: GRID_MULTILINE_CELL, filter: "agTextColumnFilter" },
   { colId: "category", headerName: "분류", width: 160, valueGetter: (p) => p.data?.category?.name || "", filter: "agTextColumnFilter", cellRenderer: CategoryCell, cellStyle: GRID_MULTILINE_CELL },
   { colId: "topics", headerName: "태그", width: 220, sortable: false, valueGetter: (p) => (p.data?.topics || []).join(" "), cellRenderer: TagsCell, cellStyle: GRID_MULTILINE_CELL },
-  { field: "status", headerName: "상태", width: 110, cellRenderer: StatusCell, cellStyle: GRID_MULTILINE_CELL, comparator: (a: string, b: string) => (STATUS_LABELS[a] || a).localeCompare(STATUS_LABELS[b] || b, "ko") },
+  { field: "status", headerName: "단계", width: 180, cellRenderer: StatusCell, cellStyle: GRID_MULTILINE_CELL, comparator: (a: string, b: string) => (STATUS_LABELS[a] || a).localeCompare(STATUS_LABELS[b] || b, "ko") },
   { field: "updated_at", headerName: "수정일", width: 170, sort: "desc", valueFormatter: kstDateTimeFormatter },
 ];
 
@@ -131,7 +132,7 @@ export function KnowledgeListView({ items, categories, activeId, loading, onOpen
       loading={loading}
     /> : <div className="grid grid-cols-1 gap-4">
       {items.map((item) => <article key={item.id} className={`border bg-[var(--cw-panel)] p-5 ${activeId === item.id ? "border-[var(--cw-accent)]" : "border-[var(--cw-border)]"}`}>
-        <div className="flex items-center justify-between gap-3 text-xs"><CategoryBadge item={item} /><span className="shrink-0 text-[var(--cw-muted)]">{STATUS_LABELS[item.status] || item.status}</span></div>
+        <div className="flex items-center justify-between gap-3 text-xs"><CategoryBadge item={item} /><span className="shrink-0 text-[var(--cw-muted)]">{knowledgeProgress(item).label}</span></div>
         <h3 className="mt-3 font-serif text-xl">{item.title}</h3>
         <p className="mt-2 line-clamp-4 whitespace-pre-wrap text-sm leading-7 text-[var(--cw-body)]">{item.summary || item.body || "요약 없음"}</p>
         {item.topics?.length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{item.topics.map((topic) => <span key={topic} className="bg-[var(--cw-paper)] px-2 py-0.5 text-xs text-[var(--cw-muted)]">#{topic}</span>)}</div>}
