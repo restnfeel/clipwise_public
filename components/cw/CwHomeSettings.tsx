@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { notice } from "@/lib/notice";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { HomeProposals } from "@/components/home/HomeProposals";
 import { hasHomeContact } from "@/lib/home/home-access";
 import type { HomeContent } from "@/lib/home/content";
 
@@ -35,7 +36,7 @@ export function CwHomeSettings() {
   const [saving, setSaving] = useState(false);
   const [confirmPublish, setConfirmPublish] = useState(false);
 
-  useEffect(() => {
+  const load = () => {
     void fetch("/api/site-home", { cache: "no-store" })
       .then(async (response) => {
         if (response.status === 403) {
@@ -49,7 +50,9 @@ export function CwHomeSettings() {
         setCanPublish(Boolean(body.canPublish));
       })
       .catch(() => notice.error("첫 화면 내용을 읽지 못했습니다."));
-  }, []);
+  };
+
+  useEffect(() => { load(); }, []);
 
   if (denied) return <p className="mt-10 text-sm text-[var(--cw-muted)]">홍보 홈은 대표와 관리자만 편집할 수 있습니다.</p>;
   if (!home) return null;
@@ -94,6 +97,8 @@ export function CwHomeSettings() {
   };
 
   return (
+    <>
+    <HomeProposals blocked={dirty} saved={savedHome} onChanged={() => { load(); router.refresh(); }} />
     <form onSubmit={(event) => { event.preventDefault(); void save(home.published); }} className="mt-10 max-w-xl space-y-6">
       <div>
         <h2 className="font-serif text-2xl">방문자가 보는 첫 화면</h2>
@@ -178,5 +183,6 @@ export function CwHomeSettings() {
         onConfirm={() => void save(true)}
       />
     </form>
+    </>
   );
 }

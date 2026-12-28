@@ -27,6 +27,7 @@ describe("설치용 초기화 SQL", () => {
       "supabase/migrations/0005_work_knowledge.sql",
       "supabase/migrations/0006_company_knowledge.sql",
       "supabase/migrations/0007_blog_publish_request.sql",
+      "supabase/migrations/0008_home_proposals.sql",
     ]);
     const sql = await readSetupSql(ROOT);
     expect(sql).not.toBe(SETUP_SQL_MISSING_MESSAGE);

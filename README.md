@@ -136,6 +136,8 @@ yarn start
 | `knowledge_search` | 내 업무 지식과 회사 지식 검색 (내가 쓴 초안 포함) |
 | `tiro_sync` | Tiro 원본 동기화 (`approved: true`일 때만) |
 | `knowledge_apply` | 내 업무 지식에 초안 저장 (`approved: true`일 때만) |
+| `home_context` | 현재 홈 내용과 블로그에 공개된 회사 지식 조회 (대표·관리자) |
+| `home_propose` | 홈 수정안 저장 (`approved: true`일 때만, 대표·관리자). 반영은 사이트 설정 화면에서 사람이 합니다 |
 
 AI 에이전트는 외부에서 접속하므로 `MCP_PUBLIC_BASE_URL`은 `localhost`가 아닌 실제 공개 주소여야 합니다.
 
