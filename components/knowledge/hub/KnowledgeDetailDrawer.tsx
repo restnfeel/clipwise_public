@@ -10,7 +10,7 @@ import { AI_CATEGORY_LIMIT, type AiSignals } from "@/lib/knowledge/hub/types";
 import { categoryHex } from "@/components/knowledge/hub/category-colors";
 import { errorMessage, hubFetch, STATUS_LABELS, type KnowledgeCategory, type KnowledgeItem } from "@/components/knowledge/hub/hub-client";
 import { KnowledgeLinksSection } from "@/components/knowledge/hub/KnowledgeLinksSection";
-import { blogPreviewText, knowledgeProgress } from "@/lib/knowledge/publish-progress";
+import { blogPreviewText, isBlogPublic, knowledgeProgress, needsCompanyForBlog } from "@/lib/knowledge/publish-progress";
 
 type Props = {
   itemId: string;
@@ -150,7 +150,8 @@ export function KnowledgeDetailDrawer({ itemId, initial, categories, onClose, on
     } catch (error) { notice.error(errorMessage(error, "홈 칸을 저장하지 못했습니다.")); }
     finally { setSaving(false); setPendingHomeSection(null); }
   };
-  const archived = item.archive?.status === "published";
+  const blogLive = isBlogPublic(item);
+  const leftover = needsCompanyForBlog(item);
   const manager = siteRole === "representative" || siteRole === "admin";
   const own = item.owned === true;
   const progress = knowledgeProgress(item);
@@ -170,9 +171,10 @@ export function KnowledgeDetailDrawer({ itemId, initial, categories, onClose, on
       <button type="button" onClick={() => void enrich()} disabled={enriching} className={subtle}>{enriching ? <Loader2 className="h-3 w-3 animate-spin" /> : <Sparkles className="h-3 w-3" />} {enriching ? "AI 정리 중…" : "AI 정리"}</button>
       {item.status === "draft" && <button type="button" onClick={() => void review("reviewed")} className={primary}><Check className="h-3 w-3" /> 검토 완료로 표시</button>}
       {item.status === "reviewed" && <><button type="button" onClick={() => void review("draft")} className={subtle}><Undo2 className="h-3 w-3" /> 검토 취소</button><button type="button" onClick={() => void review("published")} className={primary}>에이전트에 공유하기</button></>}
-      {manager && !archived && <button type="button" onClick={() => setConfirmArchive(true)} disabled={archiving} className={primary}>{archiving ? <Loader2 className="h-3 w-3 animate-spin" /> : <Globe className="h-3 w-3" />} 블로그에 공개</button>}
-      {manager && archived && <button type="button" onClick={() => void setArchive(false)} disabled={archiving} className={subtle}>{archiving ? <Loader2 className="h-3 w-3 animate-spin" /> : <Undo2 className="h-3 w-3" />} 블로그에서 내리기</button>}
-      {!manager && own && !archived && item.share_status !== "pending" && <button type="button" onClick={() => void requestBlog()} disabled={saving} className={primary}>공개 요청</button>}
+      {manager && !blogLive && <button type="button" onClick={() => setConfirmArchive(true)} disabled={archiving} className={primary}>{archiving ? <Loader2 className="h-3 w-3 animate-spin" /> : <Globe className="h-3 w-3" />} 블로그에 공개</button>}
+      {manager && blogLive && <button type="button" onClick={() => void setArchive(false)} disabled={archiving} className={subtle}>{archiving ? <Loader2 className="h-3 w-3 animate-spin" /> : <Undo2 className="h-3 w-3" />} 블로그에서 내리기</button>}
+      {manager && leftover && <button type="button" onClick={() => void setArchive(false)} disabled={archiving} className={subtle}>{archiving ? <Loader2 className="h-3 w-3 animate-spin" /> : <Undo2 className="h-3 w-3" />} 공개 표시 내리기</button>}
+      {!manager && own && !blogLive && item.share_status !== "pending" && <button type="button" onClick={() => void requestBlog()} disabled={saving} className={primary}>공개 요청</button>}
       {own && item.share_status !== "pending" && item.knowledge_scope !== "company" && <button type="button" onClick={() => void shareCompany()} disabled={saving} className={subtle}>회사에 공유</button>}
       {manager && item.knowledge_scope === "company" && <button type="button" onClick={() => void unshareCompany()} disabled={saving} className={subtle}>회사에서 빼기</button>}
       {item.status === "published" && <button type="button" onClick={() => void review("reviewed")} className={subtle}><Undo2 className="h-3 w-3" /> 공유 취소</button>}
@@ -181,8 +183,9 @@ export function KnowledgeDetailDrawer({ itemId, initial, categories, onClose, on
     <p className="text-sm text-[var(--cw-ink)]">{progress.line}</p>
     <p className="text-xs text-[var(--cw-muted)]">지금: {progress.label}</p>
     {item.share_status === "pending" && <p className="text-xs text-[var(--cw-muted)]">승인 대기 중입니다. 승인 전에는 회사 지식도 블로그도 되지 않습니다.</p>}
-    {archived && item.archive && <a href={`/blog/${item.archive.slugid}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 border border-[var(--cw-accent)] px-4 py-3 text-sm font-semibold text-[var(--cw-accent)] hover:bg-[var(--cw-panel)]"><Globe className="h-4 w-4" /> 블로그 공개 중<ExternalLink className="ml-auto h-4 w-4" /></a>}
-    {archived && item.knowledge_scope === "company" && manager && <label className="block border border-[var(--cw-border)] bg-[var(--cw-panel)] p-4">
+    {leftover && <p className="text-xs text-[var(--cw-muted)]">예전 공개 표시만 남아 있고, 회사 지식이 아니라 블로그에는 보이지 않습니다. 블로그에 공개를 누르면 회사 지식으로 바꿉니다.</p>}
+    {blogLive && item.archive && <a href={`/blog/${item.archive.slugid}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 border border-[var(--cw-accent)] px-4 py-3 text-sm font-semibold text-[var(--cw-accent)] hover:bg-[var(--cw-panel)]"><Globe className="h-4 w-4" /> 블로그 공개 중<ExternalLink className="ml-auto h-4 w-4" /></a>}
+    {blogLive && manager && <label className="block border border-[var(--cw-border)] bg-[var(--cw-panel)] p-4">
       <span className={sectionTitle}>홈에 표시</span>
       <p className="mt-2 text-xs text-[var(--cw-muted)]">올리기 전에 사람 이름, 내부 결정, 할 일이 없는지 확인합니다.</p>
       <select suppressHydrationWarning value={item.home_section || ""} disabled={saving} onChange={(e) => {

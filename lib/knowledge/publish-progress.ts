@@ -6,15 +6,27 @@ export type ProgressItem = {
 
 const STEPS = ["작성 중", "회사 지식", "블로그 공개"] as const;
 
+/** 블로그는 회사 지식에서 나온 공개 글만 보여 준다. */
+export function isBlogPublic(item: ProgressItem) {
+  return item.knowledge_scope === "company" && item.archive?.status === "published";
+}
+
+/** 예전 공개 표시만 있고 회사 지식이 아니면 블로그에는 보이지 않는다. */
+export function needsCompanyForBlog(item: ProgressItem) {
+  return item.archive?.status === "published" && item.knowledge_scope !== "company";
+}
+
 export function knowledgeProgress(item: ProgressItem) {
-  const blog = item.archive?.status === "published";
+  const blog = isBlogPublic(item);
   const company = item.knowledge_scope === "company";
-  const current = blog ? "블로그 공개" : company ? "회사 지식" : "작성 중";
+  const leftover = needsCompanyForBlog(item);
+  const current = blog ? "블로그 공개" : leftover ? "회사 지식 전환 필요" : company ? "회사 지식" : "작성 중";
   const agentOnly = item.status === "published" && !blog;
   return {
     line: STEPS.join(" → "),
     current,
     agentOnly,
+    leftover,
     label: agentOnly ? `${current} · 에이전트 공유됨` : current,
   };
 }
@@ -41,7 +53,8 @@ export function matchesProgressFilter(item: ProgressItem, filter: string) {
   const progress = knowledgeProgress(item);
   if (filter === "writing") return progress.current === "작성 중";
   if (filter === "agent") return progress.agentOnly;
-  if (filter === "company") return item.knowledge_scope === "company" && item.archive?.status !== "published";
-  if (filter === "blog") return item.archive?.status === "published";
+  if (filter === "company") return item.knowledge_scope === "company" && !isBlogPublic(item);
+  if (filter === "blog") return isBlogPublic(item);
+  if (filter === "leftover") return progress.leftover;
   return true;
 }
