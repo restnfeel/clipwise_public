@@ -10,3 +10,5 @@ out/
 coverage/
 .DS_Store
 **/uploads/
+work-card-check.config.json
+work-card-check.state.json

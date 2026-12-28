@@ -18,6 +18,7 @@ const MY_WORK: MenuSection = {
 const MANAGE: MenuSection = {
   title: "관리",
   items: [
+    { href: "/dashboard/work-cards", label: "업무카드" },
     { href: "/dashboard/members", label: "구성원" },
     { href: "/dashboard/settings", label: "사이트 설정" },
   ],

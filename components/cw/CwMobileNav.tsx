@@ -2,14 +2,14 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { BookOpen, KeyRound, Library, Menu, Mic2, Settings, User, Users, X, Sparkles } from "lucide-react";
+import { BookOpen, ClipboardList, KeyRound, Library, Menu, Mic2, Settings, User, Users, X, Sparkles } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { CwAuthNav } from "@/components/cw/CwAuthNav";
 import { BrandName } from "@/components/cw/BrandName";
 import { menuSections } from "@/lib/members/menu";
 import { ROLE_LABEL, isSiteRole, type SiteRole } from "@/lib/members/roles";
-const ICONS: Record<string, typeof Menu> = { "/dashboard": Sparkles, "/dashboard/knowledge": Library, "/blog": BookOpen, "/dashboard/profile": User, "/dashboard/sources": Mic2, "/dashboard/mcp": KeyRound, "/dashboard/members": Users, "/dashboard/settings": Settings };
+const ICONS: Record<string, typeof Menu> = { "/dashboard": Sparkles, "/dashboard/knowledge": Library, "/blog": BookOpen, "/dashboard/profile": User, "/dashboard/sources": Mic2, "/dashboard/mcp": KeyRound, "/dashboard/work-cards": ClipboardList, "/dashboard/members": Users, "/dashboard/settings": Settings };
 const VISITOR = [{ title: "", items: [{ href: "/blog", label: "블로그" }] }];
 
 export function CwMobileNav() {

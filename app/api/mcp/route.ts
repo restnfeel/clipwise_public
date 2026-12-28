@@ -16,6 +16,7 @@ import { loadSiteBrand } from "@/lib/branding/site-settings";
 import { canEditHome } from "@/lib/home/home-access";
 import { proposalStore } from "@/lib/home/proposal-store";
 import { registerHomeTools } from "@/lib/mcp/home-tools";
+import { workCardStore } from "@/lib/work-cards/work-card-store";
 
 export const maxDuration = 60;
 function result(value: unknown, isError = false) { return { isError, content: [{ type: "text" as const, text: JSON.stringify(value) }] }; }
@@ -46,7 +47,7 @@ async function createServer(principal: { userId: string; workspaceIds: string[];
       return result({ code: "STORAGE_ERROR", message: "지식 draft를 저장하지 못했습니다." }, true);
     }
   });
-  if (principal.canEditHome) registerHomeTools(server, principal, proposalStore);
+  if (principal.canEditHome) registerHomeTools(server, principal, proposalStore, workCardStore);
   return server;
 }
 async function handle(request: NextRequest) {

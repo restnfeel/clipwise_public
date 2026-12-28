@@ -9,7 +9,7 @@
 | 도구 | 하는 일 | 권한 |
 |---|---|---|
 | `home_context` | 현재 홈 내용과 블로그에 공개된 회사 지식을 읽습니다 | `mcp:read` |
-| `home_propose` | 수정안을 저장합니다 | `mcp:learn`, `approved: true` |
+| `home_propose` | 수정안을 저장합니다. `requestId` 를 넣으면 [업무카드](./work-cards.md) 요청에 연결됩니다 | `mcp:learn`, `approved: true` |
 
 ### home_propose 예
 

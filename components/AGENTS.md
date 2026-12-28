@@ -16,6 +16,7 @@
 | `sot/` | 원본 연결·원본 문서 목록 |
 | `landing/` | 홈 화면 |
 | `home/` | 홍보 홈 문의 버튼, 홈 수정안 검토 |
+| `work-cards/` | 업무카드 요청과 PC 연결 |
 | `Providers.tsx` | 세션, 브랜드, 알림 레이어 등 루트 Provider |
 | `Footer.tsx` | 공통 푸터 |
 

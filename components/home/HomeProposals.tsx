@@ -47,7 +47,7 @@ function Evidence({ item }: { item: ProposalItem }) {
   );
 }
 
-export function HomeProposals({ blocked, saved, onChanged }: { blocked: boolean; saved: unknown; onChanged: () => void }) {
+export function HomeProposals({ blocked, saved, onChanged, onReviewed, hideGuide = false }: { blocked: boolean; saved: unknown; onChanged: () => void; onReviewed?: () => void; hideGuide?: boolean }) {
   const [data, setData] = useState<ProposalList | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -65,6 +65,7 @@ export function HomeProposals({ blocked, saved, onChanged }: { blocked: boolean;
       if (!response.ok) throw new Error(body.error || "처리하지 못했습니다.");
       notice.success(input.action === "apply" ? "홈에 반영했습니다." : input.action === "undo" ? "반영 전으로 되돌렸습니다." : "보류했습니다.");
       if (input.action !== "hold") onChanged();
+      onReviewed?.();
     } catch (reason) {
       notice.error(reason instanceof Error ? reason.message : "처리하지 못했습니다.");
     } finally {
@@ -85,7 +86,7 @@ export function HomeProposals({ blocked, saved, onChanged }: { blocked: boolean;
         <p className="mt-2 text-sm leading-6 text-[var(--cw-muted)]">내 AI가 블로그에 공개한 회사 지식을 바탕으로 수정안을 만들면, 여기서 비교해 보고 반영합니다. 반영하기 전에는 홈이 바뀌지 않습니다.</p>
       </div>
 
-      <div className="border border-[var(--cw-border)] bg-[var(--cw-panel)] p-5 text-sm leading-6">
+      {hideGuide ? null : <div className="border border-[var(--cw-border)] bg-[var(--cw-panel)] p-5 text-sm leading-6">
         <h3 className="font-semibold">내 AI에게 홈 수정안 만들기를 시키는 방법</h3>
         <ol className="mt-2 list-decimal space-y-1 pl-5 text-[var(--cw-body)]">
           <li><Link href="/dashboard/mcp" className="underline">MCP 토큰 관리</Link>에서 내 AI를 연결합니다.</li>
@@ -96,8 +97,9 @@ export function HomeProposals({ blocked, saved, onChanged }: { blocked: boolean;
         <div className="mt-3 flex flex-wrap gap-2">
           <button type="button" className={button} onClick={() => void copyWithNotice(HOME_PROPOSAL_PROMPT, "문장을 복사했습니다.")}>문장 복사</button>
           <button type="button" className={button} onClick={() => void load()}>새로 고침</button>
+          <Link href="/dashboard/work-cards" className={button}>업무카드로 요청하기</Link>
         </div>
-      </div>
+      </div>}
 
       {blocked ? <p role="status" className="text-sm font-semibold text-[var(--cw-accent)]">아래 홈 편집에 저장하지 않은 변경이 있습니다. 먼저 저장해 주세요.</p> : null}
       {error ? <p role="alert" className="text-sm text-[var(--cw-accent)]">{error}</p> : null}

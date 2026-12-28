@@ -10,7 +10,7 @@ describe("역할별 메뉴", () => {
 
   it("대표와 관리자에게는 관리 묶음이 따로 보인다", () => {
     for (const role of ["representative", "admin"] as const) {
-      expect(menuSections(role)[1]).toEqual({ title: "관리", items: [{ href: "/dashboard/members", label: "구성원" }, { href: "/dashboard/settings", label: "사이트 설정" }] });
+      expect(menuSections(role)[1]).toEqual({ title: "관리", items: [{ href: "/dashboard/work-cards", label: "업무카드" }, { href: "/dashboard/members", label: "구성원" }, { href: "/dashboard/settings", label: "사이트 설정" }] });
     }
   });
 
