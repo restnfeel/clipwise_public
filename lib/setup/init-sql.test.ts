@@ -29,10 +29,12 @@ describe("설치용 초기화 SQL", () => {
       "supabase/migrations/0007_blog_publish_request.sql",
       "supabase/migrations/0008_home_proposals.sql",
       "supabase/migrations/0009_work_cards.sql",
+      "supabase/migrations/0010_blog_publish_eligible.sql",
     ]);
     const sql = await readSetupSql(ROOT);
     expect(sql).not.toBe(SETUP_SQL_MISSING_MESSAGE);
     expect(sql).toContain("create table if not exists");
+    expect(sql).toContain("blog_publish_eligible");
     expect(sql).toContain("cw_member_invites");
     expect(sql).toContain("knowledge_scope");
     expect(sql).toContain("cw_knowledge_share_requests");

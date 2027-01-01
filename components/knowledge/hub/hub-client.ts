@@ -28,6 +28,7 @@ export type KnowledgeItem = {
   share_status?: string;
   share_reject_reason?: string | null;
   owned?: boolean;
+  blog_publish_eligible?: boolean;
 };
 
 export type ItemLink = {

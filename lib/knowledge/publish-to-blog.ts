@@ -3,12 +3,9 @@ import { workspaceIdsForUser } from "@/lib/connector/workspace-scope";
 import { ArchiveError, publishToArchive, readArchiveItem } from "@/lib/knowledge/archive/archive-server";
 import { knowledgeReadAccess, siteRoleForUser } from "@/lib/knowledge/knowledge-access";
 import { canPublishOwnKnowledgeDirectly } from "@/lib/knowledge/share-knowledge-rules";
+import { BlogPublishError } from "@/lib/knowledge/blog-publish-error";
 
-export class BlogPublishError extends Error {
-  constructor(public code: string, message: string, public status: number, public completed: string[] = []) {
-    super(message);
-  }
-}
+export { BlogPublishError };
 
 type Item = {
   id: string;

@@ -140,6 +140,8 @@ yarn start
 | `home_propose` | 홈 수정안 저장 (`approved: true`일 때만, 대표·관리자). 반영은 사이트 설정 화면에서 사람이 합니다 |
 | `home_request_take` | 업무카드 요청 가져오기 (`approved: true`일 때만, 대표·관리자) |
 | `home_request_fail` | 가져온 업무카드 요청의 실패 이유 남기기 (`approved: true`일 때만, 대표·관리자) |
+| `blog_publish_pending` | 블로그 공개 가능으로 표시됐지만 아직 공개되지 않은 지식 조회 (대표·관리자) |
+| `blog_publish` | 표시된 지식만 블로그에 공개 (`confirmed: true`일 때만, 대표·관리자) |
 
 버튼으로 내 PC의 AI에게 홈 수정안을 맡기려면 [업무카드 안내](./docs/work-cards.md)를 보세요.
 

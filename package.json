@@ -10,7 +10,8 @@
     "lint": "eslint .",
     "test": "vitest run",
     "setup:init": "node scripts/setup.mjs init",
-    "setup:check": "node scripts/setup.mjs check"
+    "setup:check": "node scripts/setup.mjs check",
+    "sync:obsidian": "node --experimental-strip-types scripts/sync-obsidian-knowledge.ts"
   },
   "engines": {
     "node": ">=20.9.0"

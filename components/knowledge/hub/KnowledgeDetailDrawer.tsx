@@ -12,6 +12,7 @@ import { errorMessage, hubFetch, STATUS_LABELS, type KnowledgeCategory, type Kno
 import { KnowledgeLinksSection } from "@/components/knowledge/hub/KnowledgeLinksSection";
 import { blogPreviewText, isBlogPublic, knowledgeProgress, needsCompanyForBlog } from "@/lib/knowledge/publish-progress";
 import { SHARE_BLOG_CONFIRM } from "@/lib/knowledge/share-knowledge-rules";
+import { blogPublishBlock } from "@/lib/knowledge/blog-publish-rules";
 
 type Props = {
   itemId: string;
@@ -144,6 +145,16 @@ export function KnowledgeDetailDrawer({ itemId, initial, categories, onClose, on
     } catch (error) { notice.error(errorMessage(error, "회사에서 빼지 못했습니다.")); }
     finally { setSaving(false); }
   };
+  const setBlogEligible = async (eligible: boolean) => {
+    setSaving(true);
+    try {
+      await hubFetch(`/api/knowledge/${item.id}/blog-eligible`, { method: "POST", body: { eligible } }, "블로그 공개 가능 표시를 바꾸지 못했습니다.");
+      const refreshed = await hubFetch<{ item: KnowledgeItem }>(`/api/knowledge/${item.id}`, undefined, "지식을 다시 읽지 못했습니다.");
+      setItem(refreshed.item); onChanged(refreshed.item);
+      notice.success(eligible ? "블로그 공개 가능으로 표시했습니다." : "블로그 공개 가능 표시를 지웠습니다.");
+    } catch (error) { notice.error(errorMessage(error, "블로그 공개 가능 표시를 바꾸지 못했습니다.")); }
+    finally { setSaving(false); }
+  };
   const setHomeSection = async (homeSection: string | null) => {
     setSaving(true);
     try {
@@ -157,6 +168,8 @@ export function KnowledgeDetailDrawer({ itemId, initial, categories, onClose, on
   const leftover = needsCompanyForBlog(item);
   const manager = siteRole === "representative" || siteRole === "admin";
   const own = item.owned === true;
+  const publishBlock = blogPublishBlock(item);
+  const marked = item.blog_publish_eligible === true;
   const progress = knowledgeProgress(item);
   const review = async (next: string) => { const updated = await onReview(item, next); if (updated) setItem(updated); };
 
@@ -174,6 +187,8 @@ export function KnowledgeDetailDrawer({ itemId, initial, categories, onClose, on
       <button type="button" onClick={() => void enrich()} disabled={enriching} className={subtle}>{enriching ? <Loader2 className="h-3 w-3 animate-spin" /> : <Sparkles className="h-3 w-3" />} {enriching ? "AI 정리 중…" : "AI 정리"}</button>
       {item.status === "draft" && <button type="button" onClick={() => void review("reviewed")} className={primary}><Check className="h-3 w-3" /> 검토 완료로 표시</button>}
       {item.status === "reviewed" && <><button type="button" onClick={() => void review("draft")} className={subtle}><Undo2 className="h-3 w-3" /> 검토 취소</button><button type="button" onClick={() => void review("published")} className={primary}>에이전트에 공유하기</button></>}
+      {manager && !marked && !publishBlock && <button type="button" onClick={() => void setBlogEligible(true)} disabled={saving} className={subtle}>블로그 공개 가능으로 표시</button>}
+      {manager && marked && <button type="button" onClick={() => void setBlogEligible(false)} disabled={saving} className={subtle}>공개 가능 표시 해제</button>}
       {manager && !blogLive && <button type="button" onClick={() => setConfirmArchive(true)} disabled={archiving} className={primary}>{archiving ? <Loader2 className="h-3 w-3 animate-spin" /> : <Globe className="h-3 w-3" />} 블로그에 공개</button>}
       {manager && blogLive && <button type="button" onClick={() => void setArchive(false)} disabled={archiving} className={subtle}>{archiving ? <Loader2 className="h-3 w-3 animate-spin" /> : <Undo2 className="h-3 w-3" />} 블로그에서 내리기</button>}
       {manager && leftover && <button type="button" onClick={() => void setArchive(false)} disabled={archiving} className={subtle}>{archiving ? <Loader2 className="h-3 w-3 animate-spin" /> : <Undo2 className="h-3 w-3" />} 공개 표시 내리기</button>}
@@ -185,6 +200,7 @@ export function KnowledgeDetailDrawer({ itemId, initial, categories, onClose, on
   >
     <p className="text-sm text-[var(--cw-ink)]">{progress.line}</p>
     <p className="text-xs text-[var(--cw-muted)]">지금: {progress.label}</p>
+    <p className="text-xs text-[var(--cw-muted)]">{marked ? "블로그 공개 가능으로 표시됨" : "블로그 공개 가능 표시 없음"}{publishBlock ? ` · ${publishBlock.message}` : ""}</p>
     {item.share_status === "pending" && <p className="text-xs text-[var(--cw-muted)]">승인 대기 중입니다. 승인 전에는 회사 지식도 블로그도 되지 않습니다.</p>}
     {leftover && <p className="text-xs text-[var(--cw-muted)]">예전 공개 표시만 남아 있고, 회사 지식이 아니라 블로그에는 보이지 않습니다. 블로그에 공개를 누르면 회사 지식으로 바꿉니다.</p>}
     {blogLive && item.archive && <a href={`/blog/${item.archive.slugid}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 border border-[var(--cw-accent)] px-4 py-3 text-sm font-semibold text-[var(--cw-accent)] hover:bg-[var(--cw-panel)]"><Globe className="h-4 w-4" /> 블로그 공개 중<ExternalLink className="ml-auto h-4 w-4" /></a>}

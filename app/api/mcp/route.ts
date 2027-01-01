@@ -16,11 +16,14 @@ import { loadSiteBrand } from "@/lib/branding/site-settings";
 import { canEditHome } from "@/lib/home/home-access";
 import { proposalStore } from "@/lib/home/proposal-store";
 import { registerHomeTools } from "@/lib/mcp/home-tools";
+import { registerBlogTools } from "@/lib/mcp/blog-tools";
+import { canMarkBlogPublish } from "@/lib/knowledge/blog-publish-rules";
+import { blogPublishStore } from "@/lib/knowledge/blog-publish-store";
 import { workCardStore } from "@/lib/work-cards/work-card-store";
 
 export const maxDuration = 60;
 function result(value: unknown, isError = false) { return { isError, content: [{ type: "text" as const, text: JSON.stringify(value) }] }; }
-async function createServer(principal: { userId: string; workspaceIds: string[]; knowledgeWorkspaceIds: string[]; ownWorkspaceIds: string[]; canViewStaff: boolean; canEditHome: boolean; scopes: string[] }) {
+async function createServer(principal: { userId: string; workspaceIds: string[]; knowledgeWorkspaceIds: string[]; ownWorkspaceIds: string[]; canViewStaff: boolean; canEditHome: boolean; canPublishBlog: boolean; scopes: string[] }) {
   const server = new McpServer({ name: (await loadSiteBrand()).brandName, version: "1.0.0" });
   const workspaceIds = principal.workspaceIds;
   server.registerTool("tiro_context", { title: "Tiro 노트 조회", description: "본인 workspace의 Tiro 노트를 조회합니다.", inputSchema: { limit: z.number().int().min(1).max(50).optional() } }, async ({ limit }) => result({ resource: "tiro", notes: await listStoredTiroNotes({ limit: limit || 10, workspaceIds }) }));
@@ -48,6 +51,7 @@ async function createServer(principal: { userId: string; workspaceIds: string[];
     }
   });
   if (principal.canEditHome) registerHomeTools(server, principal, proposalStore, workCardStore);
+  if (principal.canPublishBlog) registerBlogTools(server, principal, blogPublishStore);
   return server;
 }
 async function handle(request: NextRequest) {
@@ -59,7 +63,7 @@ async function handle(request: NextRequest) {
   const knowledgeAccess = await knowledgeReadAccess(principal.userId);
   if (!workspaceIds.length || !principal.scopes.includes("mcp:read")) return applyMcpCors(Response.json({ error: "unauthorized" }, { status: 401 }));
   const transport = new WebStandardStreamableHTTPServerTransport({ enableJsonResponse: true });
-  await (await createServer({ ...principal, workspaceIds, knowledgeWorkspaceIds: knowledgeAccess.workspaceIds, ownWorkspaceIds: knowledgeAccess.ownWorkspaceIds, canViewStaff: knowledgeAccess.canViewStaff, canEditHome: canEditHome(knowledgeAccess.role) })).connect(transport);
+  await (await createServer({ ...principal, workspaceIds, knowledgeWorkspaceIds: knowledgeAccess.workspaceIds, ownWorkspaceIds: knowledgeAccess.ownWorkspaceIds, canViewStaff: knowledgeAccess.canViewStaff, canEditHome: canEditHome(knowledgeAccess.role), canPublishBlog: canMarkBlogPublish(knowledgeAccess.role) })).connect(transport);
   return applyMcpCors(await transport.handleRequest(request));
 }
 export const GET = handle;
